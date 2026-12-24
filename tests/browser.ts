@@ -3,14 +3,14 @@
  *   node tests/browser.ts play 0 1 2     finish these levels with the bot
  *   node tests/browser.ts run file.js    evaluate a file; `shot(name)` saves a picture
  * One browser at a time: several at once starve the graphics processor.
- * Options: LIMIT (seconds, 90), BASE (page address), SIZE=844x390, TOUCH=1, DPR=2, OUT=folder for pictures.
+ * Options: CHROME (browser program), LIMIT (seconds, 90), BASE (page address), SIZE=844x390, TOUCH=1, DPR=2, OUT=folder for pictures.
  */
 import { spawn, type ChildProcess } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CHROME = process.env.CHROME ?? (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome');
 const BASE = process.env.BASE ?? 'http://localhost:5180/';
 const OUT = process.env.OUT ?? join(tmpdir(), 'arashi-shots');
 
@@ -85,7 +85,7 @@ export async function withPage(work: (page: Page) => Promise<void>) {
     const gone = new Promise((done) => chrome.once('exit', done));
     chrome.kill();
     await gone;
-    rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    try { rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* A helper process is still writing; the system clears its own temporary folder. */ }
   }
 }
 

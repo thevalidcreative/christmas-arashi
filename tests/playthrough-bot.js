@@ -59,6 +59,8 @@ window.playthrough = async (budgetMs = 30000) => {
   const spirits = () => [...s.foes, ...(s.boss?.spirits ?? [])].filter((f) => f.home && !f.isDead && Math.hypot(f.x - X(), f.y - h.b.center.y) < 150 && f.controller.state !== 'float');
   const walkers = () => s.foes.filter((f) => f.kind && !f.isDead && Math.abs(f.body.bottom - F()) < 30 && Math.abs(f.body.center.x - X()) < 150 && level.clearBetween(X(), f.body.center.x, h.b.center.y))
     .sort((a, b) => Math.abs(a.body.center.x - X()) - Math.abs(b.body.center.x - X()));
+  /** Double jump clean over something. */
+  const jump = (dir) => { hold('space', true); for (let i = 0; i < 26 && !dead(); i++) { hold('left', dir < 0); hold('right', dir > 0); tick(); } hold('space', false); tick(); hold('space', true); for (let i = 0; i < 40 && !dead() && !h.c.grounded; i++) { hold('left', dir < 0); hold('right', dir > 0); tick(); } release(); };
   /** One frame of fighting. False when there is nothing to fight. */
   const fight = () => {
     const shot = s.shots.threatens(X(), h.b.center.y, 58);
@@ -71,7 +73,7 @@ window.playthrough = async (budgetMs = 30000) => {
     const open = !e.controller.isGuarding || state === 'recover' || state === 'hurt';
     if ((state === 'windup' || state === 'strike') && reach && far < reach) {
       if (!e.t.steady && !e.t.blocks && far < 38) { strike(dx); return true; }
-      if (!go(-toward)) { hold('space', true); go(toward); tick(10); hold('space', false); }
+      if (!go(-toward)) jump(toward); // Cornered: over its head, to the side it is not facing.
       return true;
     }
     if (far < 36 && open) { strike(dx); return true; }
@@ -83,16 +85,24 @@ window.playthrough = async (budgetMs = 30000) => {
   };
   const boss = () => {
     const { king } = s.boss, dx = king.body.center.x - X(), far = Math.abs(dx), toward = Math.sign(dx) || 1, { state } = king.controller, { left, right } = s.boss.arena;
-    const jump = (dir) => { hold('space', true); for (let i = 0; i < 26 && !dead(); i++) { hold('left', dir < 0); hold('right', dir > 0); tick(); } hold('space', false); tick(); hold('space', true); for (let i = 0; i < 40 && !dead() && !h.c.grounded; i++) { hold('left', dir < 0); hold('right', dir > 0); tick(); } release(); };
+    /** Run, even off the end of a platform. */
+    const run = (dir) => { hold('left', dir < 0); hold('right', dir > 0); tick(); release(); };
     const mark = s.boss.rain.drops.find((d) => d.active && Math.abs(d.mark.x - X()) < 13);
     const wave = king.waves.find((w) => w.life > 0 && Math.abs(w.sprite.x - X()) < 44 && Math.sign(w.vx) === Math.sign(X() - w.sprite.x));
-    if (king.controller.isOpen) { if (wave) return jump(toward); if (far < 40) strike(dx); else go(toward); return; }
+    if (king.controller.isOpen) { if (wave) return jump(toward); if (far < 40 && F() > king.body.bottom - 8) strike(dx); else run(toward); return; }
     if (wave) return jump(-Math.sign(wave.vx));
-    if (state === 'charge' && far < 92) return jump(toward);
+    // His warning is time to back off; then go over him while he is still far enough away to clear his crown.
+    if (state === 'tell' && far < 230) { if (!go(-toward)) tick(); return; }
+    if (state === 'charge' && far < 190 && Math.sign(king.body.velocity.x) === -toward) return jump(far < 130 ? 0 : toward);
+    if (state === 'charge' && Math.sign(king.body.velocity.x) === toward && far > 60) return run(toward); // After him: he is about to hit the wall.
     if (mark) { go(X() < mark.mark.x ? -1 : 1); return; }
     if (spirits().length && fight()) return;
     if (state === 'windup' && far < 90) { go(-toward); return; }
-    if (state === 'stalk' && far < 80) { if (X() - left < 40 || right - X() < 40) jump(toward); else go(-toward); return; }
+    if ((state === 'stalk' || state === 'roar' || state === 'rain') && far < 80) {
+      // Get to the side with more room: straight past him while touching him is harmless, over him otherwise.
+      const out = king.body.center.x < (left + right) / 2 ? 1 : -1;
+      return -toward === out || king.controller.mercy > 0.15 ? run(out) : jump(out);
+    }
     tick();
   };
   h.drawing = false;

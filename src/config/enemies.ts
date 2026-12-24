@@ -73,7 +73,9 @@ export const KING = {
   walkSpeed: 46, chargeSpeed: 235, reach: 74,
   roarTime: 1.7, tellTime: 0.62, windupTime: 0.72, strikeTime: 0.2,
   /** Openings: after a slam he is stuck, after a charge he is stunned. */
-  stuckTime: 1.35, stunTime: 2.1, hitsPerOpening: 6, idleTime: 0.75,
+  stuckTime: 1.35, stunTime: 3.2, hitsPerOpening: 6, idleTime: 0.75,
+  /** After an opening, touching him is harmless for this long: the sword's lunge leaves the player right beside him. */
+  mercyTime: 0.6,
   rainTime: 1.5, rainCount: 5, contactDamage: 1,
 } as const;
 

@@ -15,14 +15,15 @@ export class KingController {
   health: number = KING.health;
   phase: 1 | 2 | 3 = 1;
   private timer = 0;
+  private mercy = 0;
   private turn = 0;
   private hits = 0;
   private events: KingEvent[] = [];
 
   get isDead() { return this.state === 'dead'; }
   get isOpen() { return this.state === 'stuck' || this.state === 'stunned'; }
-  /** Touching him hurts unless he is helpless. */
-  get isDangerous() { return !this.isOpen && this.state !== 'dead' && this.state !== 'sleep'; }
+  /** Touching him hurts unless he is helpless, or was a moment ago. */
+  get isDangerous() { return !this.isOpen && this.mercy === 0 && this.state !== 'dead' && this.state !== 'sleep'; }
   private get pace() { return this.phase === 3 ? 1.25 : this.phase === 2 ? 1.1 : 1; }
 
   wake() { if (this.state === 'sleep') this.enter('roar', KING.roarTime, 'roar'); }
@@ -30,6 +31,7 @@ export class KingController {
   /** Returns the horizontal speed to use. */
   step(dt: number, sense: KingSense): number {
     this.timer = Math.max(0, this.timer - dt);
+    this.mercy = this.isOpen ? KING.mercyTime : Math.max(0, this.mercy - dt);
     const done = this.timer === 0;
     switch (this.state) {
       case 'roar': case 'rain':
@@ -79,7 +81,7 @@ export class KingController {
     this.health = KING.health;
     this.phase = 1;
     this.facing = -1;
-    this.timer = this.turn = this.hits = 0;
+    this.timer = this.turn = this.hits = this.mercy = 0;
     this.events = [];
   }
 
