@@ -1,9 +1,9 @@
 import Phaser from 'phaser';
 import { restartOnResize, useUnits, view } from '../core/view.ts';
-import { Button, COLOUR, Focus, flourish, panel, text } from '../ui/kit.ts';
+import { Button, COLOUR, Focus, SITE, SiteLink, flourish, panel, text } from '../ui/kit.ts';
 
 const LINES: [string, string][] = [
-  ['Artwork, sound and level design', 'Made for this game'],
+  ['Created and developed by', SITE],
   ['Village and fortress theme', '“Shchedryk”, Mykola Leontovych'],
   ['Menu theme', '“God Rest Ye Merry, Gentlemen”, traditional'],
   ['Frost theme', '“In the Bleak Midwinter”, Gustav Holst'],
@@ -27,8 +27,8 @@ export class CreditsScene extends Phaser.Scene {
     LINES.forEach(([what, who], i) => {
       const y = top + 54 + i * step;
       // The right column is the longer one, so the pair sits a little left of the middle.
-      if (wide) { text(this, w / 2 - 32, y, what, { align: 'right', size: 11, colour: COLOUR.mist }); text(this, w / 2 - 24, y, who, { align: 'left', size: 11 }); }
-      else { text(this, w / 2, y - 6, what, { size: 11, colour: COLOUR.mist }); text(this, w / 2, y + 7, who, { size: 12 }); }
+      if (wide) { text(this, w / 2 - 32, y, what, { align: 'right', size: 11, colour: COLOUR.mist }); if (who === SITE) new SiteLink(this, focus, w / 2 - 24, y, { align: 'left' }); else text(this, w / 2 - 24, y, who, { align: 'left', size: 11 }); }
+      else { text(this, w / 2, y - 6, what, { size: 11, colour: COLOUR.mist }); if (who === SITE) new SiteLink(this, focus, w / 2, y + 7, { size: 12 }); else text(this, w / 2, y + 7, who, { size: 12 }); }
     });
     new Button(this, focus, w / 2, top + ph - 22, 'Back', back, { main: true, w: 110, h: 27 });
     restartOnResize(this);

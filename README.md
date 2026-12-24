@@ -282,6 +282,8 @@ a substitute for testing the production deployment.
 
 ## Assets and Credits
 
+Created and developed by [thevalidcreative.com](https://thevalidcreative.com).
+
 The artwork, sound effects, and levels are original and made for this
 game. No Ninja Arashi assets, characters, or music are used.
 
@@ -346,3 +348,5 @@ permitting reuse, modification, or redistribution.
 
 **Christmas Arashi** --- A winter adventure. A fearless ninja. One
 mission: save Christmas. 🎄
+
+A game by [thevalidcreative.com](https://thevalidcreative.com)

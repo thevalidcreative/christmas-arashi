@@ -11,7 +11,7 @@ export default defineConfig({
       registerType: 'prompt', // The player chooses when to update, never mid-level.
       injectRegister: false,
       manifest: {
-        id: '/', name: 'Christmas Arashi', short_name: 'Arashi',
+        id: '/', name: 'Christmas Arashi', short_name: 'Christmas Arashi',
         description: 'A dark Christmas ninja platformer in ten levels.',
         start_url: '/', scope: '/', display: 'fullscreen', display_override: ['fullscreen', 'standalone'], orientation: 'any',
         background_color: '#050918', theme_color: '#050918', categories: ['games'], lang: 'en',

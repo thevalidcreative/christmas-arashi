@@ -7,7 +7,7 @@ import { LEVELS } from '../levels/catalog.ts';
 import { audioOf } from '../systems/Audio.ts';
 import { unloadLevels } from '../systems/assets.ts';
 import { enterFullscreen } from '../ui/device.ts';
-import { COLOUR, Focus, MenuLine, RoundButton, fadeTo, text } from '../ui/kit.ts';
+import { COLOUR, Focus, MenuLine, RoundButton, SiteLink, fadeTo, text } from '../ui/kit.ts';
 import { canInstall, install, onInstallChange } from '../core/pwa.ts';
 import { Scenery } from '../world/Scenery.ts';
 import { Weather } from '../world/Weather.ts';
@@ -63,6 +63,8 @@ export class MenuScene extends Phaser.Scene {
       this.tweens.add({ targets: dot, scale: 0.17, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     }
     if (started) text(this, x + (portrait ? 168 : 150), top + 1, LEVELS[next].name, { size: portrait ? 11 : 10.5, align: 'left', colour: COLOUR.mist, wrap: 90 }).setDepth(32);
+
+    new SiteLink(this, focus, portrait ? w / 2 : w - 12, h - 11, { before: 'A game by ', align: portrait ? 'center' : 'right' }).words.setDepth(33);
 
     const installer = new RoundButton(this, focus, w - 26, 26, 'install', install);
     installer.root.setDepth(32);

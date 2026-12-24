@@ -151,6 +151,29 @@ export class MenuLine implements Item {
   press() { audioOf(this.scene).play('uiSelect'); this.action(); }
 }
 
+/** The developer's website, opened in a new tab. */
+export const SITE = 'thevalidcreative.com';
+export class SiteLink implements Item {
+  readonly words: Phaser.GameObjects.Text;
+  private readonly scene: Phaser.Scene;
+
+  constructor(scene: Phaser.Scene, focus: Focus, x: number, y: number, { before = '', size = 11, align = 'center' as Align } = {}) {
+    this.scene = scene;
+    this.words = text(scene, x, y, before + SITE, { size, align, colour: COLOUR.gold });
+    const { width, height } = this.words;
+    // A little larger than the words, to suit a finger.
+    this.words.setInteractive({ hitArea: new Phaser.Geom.Rectangle(-8, -6, width + 16, height + 12), hitAreaCallback: Phaser.Geom.Rectangle.Contains, useHandCursor: true });
+    this.words.on('pointerover', (p: Phaser.Input.Pointer) => { if (!p.wasTouch) focus.hover(this); });
+    this.words.on('pointerup', () => this.press());
+    focus.add(this);
+  }
+
+  get x() { return this.words.x; }
+  get y() { return this.words.y; }
+  setFocus(on: boolean) { this.words.setColor(on ? '#ffffff' : COLOUR.gold); }
+  press() { audioOf(this.scene).play('uiSelect'); window.open(`https://${SITE}`, '_blank', 'noopener'); }
+}
+
 /** Round glass button with a symbol. */
 export class RoundButton implements Item {
   readonly root: Phaser.GameObjects.Container;

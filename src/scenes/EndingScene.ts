@@ -5,7 +5,7 @@ import { restartOnResize, useUnits, view } from '../core/view.ts';
 import { LEVELS } from '../levels/catalog.ts';
 import { audioOf } from '../systems/Audio.ts';
 import { queueMusic } from '../systems/assets.ts';
-import { Button, COLOUR, Focus, fadeTo, flourish, text } from '../ui/kit.ts';
+import { Button, COLOUR, Focus, SiteLink, fadeTo, flourish, text } from '../ui/kit.ts';
 import { Scenery } from '../world/Scenery.ts';
 import { Weather } from '../world/Weather.ts';
 import { openMenu, playLevel } from './routes.ts';
@@ -90,5 +90,6 @@ export class EndingScene extends Phaser.Scene {
     const bw = Math.min(116, x - 12), side = bw / 2 + 4;
     new Button(this, focus, x - side, mid + 80, 'Play again', () => fadeTo(this, () => playLevel(this, 0)), { w: bw, h: 29, main: true }).root.setDepth(32);
     new Button(this, focus, x + side, mid + 80, 'Levels', () => fadeTo(this, () => openMenu(this, 'Levels')), { w: bw, h: 29 }).root.setDepth(32);
+    new SiteLink(this, focus, x, mid + 108, { before: 'A game by ' }).words.setDepth(32);
   }
 }
