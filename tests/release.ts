@@ -39,8 +39,9 @@ try {
     check('the browser finds nothing against installing', blockers.filter((e: { errorId: string }) => e.errorId !== 'in-incognito').length === 0, blockers);
     check('the offline copy is stored', await until(page, `(await navigator.serviceWorker.getRegistration())?.active`, 30000));
 
-    // Settings: menu, two down, Enter; then the first slider.
-    await key(page, 'ArrowDown'); await key(page, 'ArrowDown'); await key(page, 'Enter'); await pause(600);
+    // Settings: menu, three down, Enter; then the first slider.
+    for (let i = 0; i < 3; i++) await key(page, 'ArrowDown');
+    await key(page, 'Enter'); await pause(600);
     await key(page, 'ArrowUp'); await key(page, 'ArrowUp'); await key(page, 'ArrowUp'); await key(page, 'ArrowLeft'); await key(page, 'ArrowLeft'); await key(page, 'Escape'); await pause(500);
     const saved = await save(page);
     check('changed settings are saved', saved && saved.settings.music < 0.65, saved);

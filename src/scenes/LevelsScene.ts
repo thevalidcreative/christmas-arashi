@@ -27,10 +27,11 @@ class Card implements Item {
     const foot = scene.add.graphics();
     foot.fillGradientStyle(0x050918, 0x050918, 0x050918, 0x050918, 0, 0, 0.96, 0.96).fillRect(-w / 2 + 3.5, -h * 0.12, w - 7, h * 0.4).fillStyle(0x050918, 0.96).fillRect(-w / 2 + 3.5, h * 0.279, w - 7, h * 0.221 - 3.5);
     const parts: Phaser.GameObjects.GameObject[] = [this.frame, picture, foot];
-    parts.push(text(scene, -w / 2 + 9, h * 0.2, info.name.replace(/^The /, ''), { size: Math.min(11.5, w / 8.4), align: 'left', colour: this.open ? COLOUR.snow : '#7383a8' }));
+    const name = text(scene, -w / 2 + 8, h * 0.2, info.name.replace(/^The /, ''), { size: 11.5, align: 'left', colour: this.open ? COLOUR.snow : '#7383a8' }), tight = w < 90;
+    parts.push(name.setScale(Math.min(1, (w - 14) / name.width)));
     if (this.open) {
-      parts.push(...stars(scene, -w / 2 + 20, h * 0.36, record?.stars ?? 0, 0.44));
-      parts.push(text(scene, w / 2 - 8, h * 0.36, record ? `${record.gifts} / ${record.totalGifts}` : 'New', { size: 9.5, align: 'right', colour: record ? COLOUR.gold : COLOUR.red }));
+      parts.push(...stars(scene, -w / 2 + (tight ? 16 : 20), h * 0.36, record?.stars ?? 0, tight ? 0.3 : 0.44));
+      parts.push(text(scene, w / 2 - 8, h * 0.36, record ? `${record.gifts} / ${record.totalGifts}` : 'New', { size: tight ? 8 : 9.5, align: 'right', colour: record ? COLOUR.gold : COLOUR.red }));
     } else {
       picture.setTint(0x2c3654);
       parts.push(icon(scene, 0, -h * 0.12, 'lock', 0.62), text(scene, -w / 2 + 9, h * 0.36, 'Locked', { size: 9.5, align: 'left', colour: '#7383a8' }));

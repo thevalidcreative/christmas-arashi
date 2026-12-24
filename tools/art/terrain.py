@@ -467,7 +467,7 @@ def menu_ledge():
     """The snowy outcrop the hero stands on in the menu."""
     use('menu'); rows = ['.' * 32] * 3 + ['.' * 7 + '#' * 25] * 2 + ['.' * 9 + '#' * 23] * 2 + ['.' * 11 + '#' * 21] * 3; L = {**LOOKS['01-village'], 'cap': 8}; im = ground(rows, L, 0, 77); r = np.random.default_rng(5)
     for x in (128, 150, 236, 300, 372, 420, 470): t = tuft(L, r); im.alpha_composite(t, (int(x * D), int(49.6 * D - t.height)))
-    im.crop((90 * D, 36 * D, 512 * D, 160 * D)).save(ASSETS / 'ui/ledge.webp', quality=88)
+    a = np.asarray(im.crop((90 * D, 36 * D, 512 * D, 160 * D)), 'float32').copy(); y = np.arange(a.shape[0]) / a.shape[0]; a[..., 3] *= smooth(1, .5, y)[:, None]; Image.fromarray(a.astype('uint8'), 'RGBA').save(ASSETS / 'ui/ledge.webp', quality=88)
 
 
 if __name__ == '__main__':

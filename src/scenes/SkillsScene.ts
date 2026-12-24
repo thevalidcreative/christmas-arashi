@@ -25,7 +25,7 @@ class SkillCard implements Item {
       text(scene, left, -h / 2 + 24, s.text, { align: 'left', size: 10.5, colour: COLOUR.mist, wrap: w - 58 }).setOrigin(0, 0)];
     if (known) parts.push(icon(scene, ix, h / 2 - 14, 'check', 0.42));
     else parts.push(scene.add.image(ix - 7, h / 2 - 14, 'fx', 'star').setScale(0.13).setAlpha(afford ? 1 : 0.5), text(scene, ix + 3, h / 2 - 14, `${s.cost}`, { align: 'left', size: 12.5, colour: afford ? COLOUR.gold : COLOUR.red }));
-    if (s.key && !usesTouch()) parts.push(text(scene, w / 2 - 9, -h / 2 + 14, s.key, { align: 'right', size: 11, colour: COLOUR.mist }));
+    if (s.key && !usesTouch()) parts.push(text(scene, w / 2 - 9, h / 2 - 13, s.key, { align: 'right', size: 11, colour: COLOUR.mist }));
     this.root = scene.add.container(x, y, parts);
     this.frame.setInteractive({ useHandCursor: !known });
     this.frame.on('pointerover', (p: Phaser.Input.Pointer) => { if (!p.wasTouch) focus.hover(this); });
@@ -58,7 +58,7 @@ export class SkillsScene extends Phaser.Scene {
     text(this, w / 2, head, 'Skills', { title: true, size: portrait ? 20 : 18, colour: COLOUR.gold });
     this.add.image(w - 34, head, 'fx', 'star').setScale(0.2);
     text(this, w - 12, head, `${left}`, { size: 15, align: 'right' });
-    const columns = portrait ? 1 : w > 430 ? 3 : 2, rows = SKILLS.length / columns, gap = 8, top = portrait ? 78 : 52, bottom = 12;
+    const columns = portrait ? 1 : w > 470 ? 3 : 2, rows = SKILLS.length / columns, gap = 8, top = portrait ? 78 : 52, bottom = 12;
     const cw = Math.min((w - 24 - gap * (columns - 1)) / columns, portrait ? 300 : 190), ch = Math.min((h - top - bottom - gap * (rows - 1)) / rows, portrait ? 84 : 96), x0 = (w - (cw * columns + gap * (columns - 1))) / 2, y0 = top + (h - top - bottom - (ch * rows + gap * (rows - 1))) / 2;
     if (portrait) text(this, w / 2, head + 24, 'Earn stars in levels. Spend them here.', { size: 11.5, colour: COLOUR.mist });
     SKILLS.forEach((s, i) => {
