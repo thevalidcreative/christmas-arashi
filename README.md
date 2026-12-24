@@ -13,7 +13,7 @@ work your way through a winter adventure.
 
 -   [Overview](#overview)
 -   [Game Features](#game-features)
--   [Planned World and Levels](#planned-world-and-levels)
+-   [World and Levels](#world-and-levels)
 -   [Controls](#controls)
 -   [Technology Stack](#technology-stack)
 -   [Getting Started](#getting-started)
@@ -40,129 +40,68 @@ browsers.
 
 ## Game Features
 
-The intended game experience includes:
-
--   **Side-scrolling platforming:** Run, jump, navigate platforms, and
-    avoid hazards.
--   **Ninja combat:** Use close-range attacks to defeat enemies.
--   **Enemy encounters:** Face enemies with different movement and
-    attack behaviours.
+-   **Side-scrolling platforming:** Run, jump, double jump, and cross
+    rafts, ice, and crumbling platforms.
+-   **Ninja combat:** Strike with the sword, throw stars, and cut enemy
+    shots out of the air.
+-   **Enemy encounters:** Fight guards, snowmen, elf archers, shielded
+    nutcrackers, brutes, and frost wisps, each with its own behaviour.
+-   **Final boss:** Face the Krampus King in a three-phase battle.
 -   **Environmental hazards:** Watch out for spikes, falling icicles,
-    dangerous drops, and other traps.
--   **Gift collection:** Find collectibles throughout each level.
--   **Checkpoints:** Resume from designated points after being defeated.
--   **Level progression:** Work through a sequence of increasingly
-    challenging stages.
--   **Mobile controls:** Use on-screen touch controls designed for
-    phones and tablets.
--   **Desktop controls:** Play with a keyboard.
--   **Responsive presentation:** Adapt the game layout to different
-    screen sizes.
--   **Installable experience:** PWA support is intended to let players
-    add the game to supported devices.
+    swinging baubles, frost vents, wind, darkness, and deep drops.
+-   **Gift collection:** Find the gifts in every level, some hidden in
+    crates, and earn up to three stars.
+-   **Checkpoints:** Lit trees save your place and restore your health.
+-   **Level progression:** Finish a level to unlock the next.
+-   **Mobile controls:** Multi-touch buttons with adjustable size and
+    vibration.
+-   **Desktop controls:** Play, and use every menu, with a keyboard.
+-   **Responsive presentation:** Fits phones, tablets, and desktops, in
+    landscape or portrait.
+-   **Installable:** Add the game to your home screen and play offline.
 
-> Features can vary by release. Check the current build and release
-> notes to see what is implemented and playable.
+## World and Levels
 
-## Planned World and Levels
+The Krampus King has stolen every gift in the north. Ten levels stand
+between you and his throne.
 
-The adventure is structured around ten stages, each with its own
-environment, hazards, and difficulty progression.
-
-  ------------------------------------------------------------------------
-                         Level Name                  Environment and
-                                                     challenge
-  ---------------------------- --------------------- ---------------------
-                             1 The Frozen Village    Learn the basic
-                                                     controls and face
-                                                     your first enemies.
-
-                             2 The Snowfall Forest   Navigate forest
-                                                     platforms and more
-                                                     dangerous encounters.
-
-                             3 The Frozen River      Deal with slippery
-                                                     surfaces and moving
-                                                     platforms.
-
-                             4 The Abandoned Village Explore deserted
-                                                     paths filled with
-                                                     enemies and traps.
-
-                             5 The Ice Cavern        Avoid falling icicles
-                                                     and navigate
-                                                     underground passages.
-
-                             6 The Frozen Mountains  Cross high platforms,
-                                                     steep drops, and
-                                                     exposed paths.
-
-                             7 The Shadow Forest     Face tougher enemies
-                                                     in a darker
-                                                     environment.
-
-                             8 The Christmas         Push through guarded
-                               Fortress              routes and difficult
-                                                     hazards.
-
-                             9 The Dark Kingdom      Prepare for the final
-                                                     confrontation against
-                                                     stronger enemies.
-
-                            10 The Final Christmas   Face the final boss
-                               Battle                and fight to save
-                                                     Christmas.
-  ------------------------------------------------------------------------
-
-Level availability depends on the current game build.
+| Level | Name | Environment and challenge |
+| ---: | --- | --- |
+| 1 | The Frozen Village | Learn the controls and face your first enemies. |
+| 2 | The Snowfall Forest | Archers watch from the ridges, and the first rafts appear. |
+| 3 | The Frozen River | Slippery ice and moving rafts. |
+| 4 | The Abandoned Village | Fog, and nutcrackers whose shields block the front. |
+| 5 | The Ice Cavern | Falling icicles and the first frost wisps. |
+| 6 | The Frozen Mountains | A high climb through strong gusts of wind. |
+| 7 | The Shadow Forest | Deep darkness, brutes, and frost vents. |
+| 8 | The Christmas Fortress | Heavily guarded halls full of vents and swinging baubles. |
+| 9 | The Dark Kingdom | Crumbling paths, ash, and the strongest enemies. |
+| 10 | The Final Christmas Battle | Defeat the Krampus King and save Christmas. |
 
 ## Controls
 
-### Desktop
+| Action | Keyboard | Phone or tablet |
+| --- | --- | --- |
+| Move | `←` `→`, or `A` `D` | Arrow buttons on the left |
+| Jump, and again in the air | `Space`, `↑`, or `W` | Large button on the right |
+| Sword | `J` or `X` | Sword button |
+| Throwing star | `K` or `C` | Star button |
+| Pause | `Esc` or `P` | Pause button |
 
-The exact key bindings may depend on the current implementation. A
-typical configuration is:
+In menus, use the arrow keys and `Enter`.
 
-  Action       Input
-  ------------ -----------------------
-  Move left    `A` or `←`
-  Move right   `D` or `→`
-  Jump         `Space`
-  Attack       Configured attack key
-  Pause        `Esc`
-
-### Mobile
-
-On supported touch devices, the game is designed to provide:
-
--   Directional controls or a virtual joystick on the left side.
--   Jump and attack buttons on the right side.
--   Simultaneous touch input for movement and actions.
-
-For the intended landscape gameplay layout, rotate your phone if the
-game asks you to do so.
+Phones play best in landscape. Held upright, the game asks you to rotate
+the phone, or you can choose to continue upright.
 
 ## Technology Stack
 
-The project is built around the following technologies:
-
-  -----------------------------------------------------------------------------------
-  Technology                                      Purpose
-  ----------------------------------------------- -----------------------------------
-  [Phaser](https://phaser.io/)                    2D game engine, rendering, scenes,
-                                                  input, and physics
-
-  [TypeScript](https://www.typescriptlang.org/)   Typed game logic and application
-                                                  code
-
-  [Vite](https://vite.dev/)                       Development server and production
-                                                  build tooling
-
-  [Vercel](https://vercel.com/)                   Hosting and deployment
-
-  PWA tooling                                     Web app manifest, service worker,
-                                                  and installability
-  -----------------------------------------------------------------------------------
+| Technology | Purpose |
+| --- | --- |
+| [Phaser 3](https://phaser.io/) | 2D game engine, rendering, scenes, input, and physics |
+| [TypeScript](https://www.typescriptlang.org/) | Typed game logic and application code |
+| [Vite](https://vite.dev/) | Development server and production build tooling |
+| [vite-plugin-pwa](https://vite-pwa-org.netlify.app/) | Web app manifest, service worker, and installability |
+| [Vercel](https://vercel.com/) | Hosting and deployment |
 
 The game runs in the browser and does not require a native mobile
 application.
@@ -173,8 +112,7 @@ application.
 
 Install the following before starting development:
 
--   [Node.js](https://nodejs.org/) (use a current supported LTS
-    release).
+-   [Node.js](https://nodejs.org/) version 22.18 or newer.
 -   npm, which is included with Node.js.
 -   Git.
 -   A modern desktop browser for development and debugging.
@@ -184,7 +122,7 @@ Install the following before starting development:
 Clone the repository:
 
 ``` bash
-git clone <repository-url>
+git clone https://github.com/thevalidcreative/christmas-arashi.git
 cd christmas-arashi
 ```
 
@@ -225,65 +163,62 @@ asset-path issues.
 
 ## Available Scripts
 
-The default Vite scripts are usually:
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start the local development server. |
+| `npm run build` | Check types and generate the production build. |
+| `npm run preview` | Preview the production build locally. |
+| `npm test` | Test the rules, the levels, and saving. |
 
-  Command             Description
-  ------------------- ---------------------------------------
-  `npm run dev`       Start the local development server.
-  `npm run build`     Generate the production build.
-  `npm run preview`   Preview the production build locally.
-
-Additional scripts may be available depending on the repository
-configuration. Check `package.json` for the authoritative list.
+[DEVELOPMENT.md](DEVELOPMENT.md) covers the browser tests: a bot that
+finishes each level, multi-touch, and offline play. It also explains how
+to change levels, artwork, and sound.
 
 ## Project Structure
-
-The exact structure may evolve as development continues. A maintainable
-Phaser and TypeScript project can be organized like this:
 
 ``` text
 christmas-arashi/
 ├── public/
-│   ├── icons/                 # PWA icons
-│   └── assets/                # Public static assets, if used
+│   ├── assets/                # Artwork, levels' painted ground, and audio
+│   └── icons/                 # App icons and iOS start-up pictures
 ├── src/
-│   ├── game/
-│   │   ├── config/            # Phaser and game configuration
-│   │   ├── scenes/            # Boot, loading, menu, and level scenes
-│   │   ├── entities/
-│   │   │   ├── player/        # Player controller and animations
-│   │   │   └── enemies/       # Enemy entities and behaviours
-│   │   ├── systems/           # Combat, health, checkpoints, and progression
-│   │   ├── levels/            # Level data and level-specific configuration
-│   │   └── utils/             # Shared game utilities
-│   ├── ui/                    # Menus, HUD, and touch controls
-│   ├── services/              # Save data and other browser services
-│   ├── styles/                # Application styles
-│   └── main.ts                # Application entry point
+│   ├── config/                # Player feel, enemies, traps, and artwork
+│   ├── core/                  # Saving, screen size, quality, and PWA
+│   ├── entities/              # Player, enemies, traps, and pickups
+│   ├── levels/
+│   │   ├── catalog.ts         # Name, weather, and music of each level
+│   │   └── maps/              # Levels as plain text files
+│   ├── logic/                 # Game rules, independent of Phaser
+│   ├── scenes/                # Loading, menus, gameplay, and ending
+│   ├── systems/               # Input, camera, audio, and effects
+│   ├── ui/                    # Buttons, panels, and touch controls
+│   ├── world/                 # Scenery, weather, and the boss fight
+│   ├── main.ts                # Application entry point
+│   └── style.css
+├── tests/                     # Unit tests and browser tests
+├── tools/                     # Scripts that make the artwork and audio
 ├── index.html
 ├── package.json
 ├── tsconfig.json
 ├── vite.config.ts
+├── DEVELOPMENT.md
 └── README.md
 ```
 
-This is a suggested structure, not a guarantee of the current repository
-layout. Keep the README aligned with the actual source tree as the
-project changes.
-
 ## Progress and Offline Support
 
-The intended player experience includes local progress saving, so
-unlocked levels, completed stages, scores, and preferences can persist
-between visits.
+Unlocked levels, stars, gifts, best times, scores, and settings are saved
+in the browser on your device. They do not move between devices, and
+clearing the browser's site data erases them.
 
-If PWA support is enabled in the deployed build, the game can also be
-installed on compatible devices. A service worker may cache the
-application shell and selected game assets to improve repeat loading and
-provide limited offline access.
+The game can be installed from the menu on supported browsers. On an
+iPhone or iPad, the install button explains how to use **Add to Home
+Screen**.
 
-Offline availability depends on which assets have been cached. Features
-that require a network connection will not work offline.
+After the first visit has finished loading, the menu and level 1 work
+offline. Every other level works offline once you have opened it with a
+connection. When a new version is available, the game offers to update
+and keeps your progress.
 
 ## Deployment
 
@@ -302,12 +237,12 @@ on Vercel.
 
 5.  Confirm the build settings:
 
-      Setting            Value
-      ------------------ -----------------
-      Framework preset   Vite
-      Build command      `npm run build`
-      Output directory   `dist`
-      Install command    `npm install`
+    | Setting | Value |
+    | --- | --- |
+    | Framework preset | Vite |
+    | Build command | `npm run build` |
+    | Output directory | `dist` |
+    | Install command | `npm install` |
 
 6.  Deploy the project.
 
@@ -336,26 +271,25 @@ a substitute for testing the production deployment.
 
 ## Assets and Credits
 
-Game artwork, sprites, sound effects, music, fonts, and other
-third-party resources must be original or used in accordance with their
-licences.
+The artwork, sound effects, and levels are original and made for this
+game. No Ninja Arashi assets, characters, or music are used.
 
-When adding an asset:
+The music is newly arranged from these tunes:
 
-1.  Check its licence and permitted use.
-2.  Keep attribution requirements where applicable.
-3.  Record the creator and source.
-4.  Do not use copyrighted Ninja Arashi game assets, characters, music,
-    or other proprietary material.
+| Used for | Tune |
+| --- | --- |
+| Village, forest, and fortress | "Shchedryk", Mykola Leontovych |
+| Menu | "God Rest Ye Merry, Gentlemen", traditional |
+| Frost levels | "In the Bleak Midwinter", Gustav Holst |
+| Dark levels | "Coventry Carol", traditional |
+| Boss | Original, built on the "Shchedryk" figure |
+| Ending | "Joy to the World", Lowell Mason |
 
-Suggested sources for properly licensed resources:
+The typefaces are Cinzel and Barlow Condensed, both under the SIL Open
+Font License.
 
--   [Kenney](https://kenney.nl/assets)
--   [OpenGameArt](https://opengameart.org/)
--   [itch.io Game Assets](https://itch.io/game-assets)
-
-Add specific asset credits here as resources are selected and
-integrated.
+When adding an asset, check its licence, record its creator and source
+here, and never use proprietary material from other games.
 
 ## Development Notes
 
@@ -386,7 +320,7 @@ For a proposed change:
 1.  Open an issue describing the problem or improvement.
 2.  Keep changes focused and consistent with the existing architecture.
 3.  Test the affected gameplay and responsive layouts.
-4.  Confirm that `npm run build` completes successfully.
+4.  Confirm that `npm test` and `npm run build` both succeed.
 5.  Submit a pull request with a clear summary of the changes.
 
 ## License
