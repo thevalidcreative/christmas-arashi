@@ -1,0 +1,70 @@
+:root { --night: #050918; --snow: #e9f0ff; --mist: #a9b8da; --gold: #f3d08a; --red: #8e1f2e; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--night);
+  color: var(--snow);
+  font: 600 17px/1.35 "Barlow Condensed", sans-serif;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Keep controls clear of notches and rounded corners. */
+#app { position: fixed; inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); overflow: hidden; }
+@media (orientation: landscape) { #app { inset-block: 0; } }
+#app canvas { display: block; touch-action: none; }
+
+/* First picture, before the game has loaded anything. */
+#splash {
+  position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; pointer-events: none;
+  background: radial-gradient(circle at 60% 40%, #1c3260, var(--night) 70%); transition: opacity .5s;
+}
+#splash img { width: min(62vw, 88vh); }
+#splash.gone { opacity: 0; visibility: hidden; transition: opacity .5s, visibility 0s .5s; }
+
+button {
+  min-height: 46px; padding: 0 22px; border: 1px solid var(--gold); border-radius: 10px; cursor: pointer;
+  background: linear-gradient(#22325a, #101a36); color: var(--snow); font: inherit; touch-action: manipulation;
+}
+button.main { background: linear-gradient(#a02a38, #5a1220); color: #fff2d8; }
+button:active { transform: scale(.96); }
+button:focus-visible { outline: 2px solid var(--snow); outline-offset: 2px; }
+h2 { margin: 0; color: var(--gold); font: 700 25px/1.2 Cinzel, serif; text-wrap: balance; }
+
+#rotate { display: none; }
+@media (orientation: portrait) and (pointer: coarse) {
+  body:not(.upright-ok) #rotate {
+    position: fixed; inset: 0; z-index: 4; display: grid; align-content: center; justify-items: center; gap: 18px; padding: 32px; text-align: center;
+    background: linear-gradient(rgb(5 9 24 / .5), rgb(5 9 24 / .93) 62%), url('/assets/ui/cards/01-village.webp') center / cover;
+  }
+  #rotate p { margin: 0; max-width: 30ch; color: var(--mist); }
+  #rotate svg { width: 116px; height: 116px; }
+  #rotate .phone { transform-origin: 60px 60px; animation: turn 3s cubic-bezier(.6, 0, .3, 1) infinite; }
+}
+@keyframes turn { 0%, 22% { transform: rotate(0); } 58%, 100% { transform: rotate(-90deg); } }
+
+dialog {
+  max-width: min(400px, 88vw); max-height: 90vh; padding: 24px; box-sizing: border-box; border: 1px solid var(--gold); border-radius: 16px;
+  background: linear-gradient(#1a2850, #0a1126); color: var(--snow);
+}
+dialog::backdrop { background: rgb(3 6 18 / .74); }
+dialog ol { display: grid; gap: 12px; margin: 16px 0 20px; padding: 0; list-style: none; }
+dialog li { display: flex; align-items: center; gap: 14px; }
+dialog li svg { flex: none; width: 34px; height: 34px; padding: 6px; box-sizing: border-box; border-radius: 9px; background: rgb(255 255 255 / .09); }
+dialog button { width: 100%; }
+svg { fill: none; stroke: var(--snow); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+#update {
+  position: fixed; z-index: 3; inset: auto 0 calc(14px + env(safe-area-inset-bottom)) 0; margin: auto; width: max-content; max-width: 92vw; box-sizing: border-box;
+  display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 18px; border: 1px solid var(--gold); border-radius: 14px; background: #101a36;
+}
+#update[hidden], .playing #update { display: none; }
+#update button { min-height: 40px; padding: 0 16px; }
+
+@media (prefers-reduced-motion: reduce) { #rotate .phone { animation: none; transform: rotate(-90deg); } }

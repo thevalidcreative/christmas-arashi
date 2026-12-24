@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <title>Christmas Arashi</title>
+    <meta name="description" content="A dark Christmas ninja platformer. Ten levels, one stolen sack of gifts, and a king to face." />
+    <meta name="theme-color" content="#050918" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Arashi" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)" href="/icons/splash-1334x750.jpg" />
+    <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/icons/splash-750x1334.jpg" />
+    <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)" href="/icons/splash-1792x828.jpg" />
+    <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/icons/splash-828x1792.jpg" />
+    <link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)" href="/icons/splash-2532x1170.jpg" />
+    <link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/icons/splash-1170x2532.jpg" />
+    <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)" href="/icons/splash-2556x1179.jpg" />
+    <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/icons/splash-1179x2556.jpg" />
+    <link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)" href="/icons/splash-2796x1290.jpg" />
+    <link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/icons/splash-1290x2796.jpg" />
+    <link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)" href="/icons/splash-2622x1206.jpg" />
+    <link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/icons/splash-1206x2622.jpg" />
+    <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: landscape)" href="/icons/splash-2868x1320.jpg" />
+    <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/icons/splash-1320x2868.jpg" />
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="splash"><img src="/assets/ui/logo.webp" alt="Christmas Arashi" /></div>
+
+    <section id="rotate" aria-live="polite">
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <g class="phone"><rect x="39" y="18" width="42" height="84" rx="8" stroke-width="3" /><path d="M54 25h12" stroke-width="3" /></g>
+        <path d="M100 42a46 46 0 0 0-30-28m0 0 9-3m-9 3 4 9" stroke="#f3d08a" stroke-width="3" />
+      </svg>
+      <h2>Turn your phone sideways</h2>
+      <p>The north is wide. You will see more of it, and have more room for your thumbs.</p>
+      <button id="upright" type="button">Continue upright</button>
+    </section>
+
+    <dialog id="install" aria-labelledby="install-title">
+      <h2 id="install-title">Install the game</h2>
+      <ol>
+        <li><svg viewBox="0 0 24 24"><path d="M12 3v12M8 6.5 12 3l4 3.5M7 10H5v11h14V10h-2" /></svg><span>Tap <b>Share</b> in Safari’s toolbar</span></li>
+        <li><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4" /><path d="M12 8v8M8 12h8" /></svg><span>Choose <b>Add to Home Screen</b></span></li>
+        <li><svg viewBox="0 0 24 24"><path d="m5 13 4.5 4.5L19 7" /></svg><span>Tap <b>Add</b>, then open it from your Home Screen</span></li>
+      </ol>
+      <button type="button" class="main">Got it</button>
+    </dialog>
+
+    <div id="update" role="status" hidden>
+      <span>A new version is ready.</span>
+      <button type="button" class="later">Later</button>
+      <button type="button" class="main now">Update</button>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
