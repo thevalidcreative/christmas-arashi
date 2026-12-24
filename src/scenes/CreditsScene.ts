@@ -18,15 +18,16 @@ export class CreditsScene extends Phaser.Scene {
 
   create() {
     useUnits(this);
-    const { w, h } = view, back = () => this.scene.start('Menu'), focus = new Focus(this, back), sky = this.add.image(w / 2, h / 2, 'scenery-village-0').setAlpha(0.6);
+    const { w, h, portrait } = view, back = () => this.scene.start('Menu'), focus = new Focus(this, back), sky = this.add.image(w / 2, h / 2, 'scenery-village-0').setAlpha(0.6);
     sky.setScale(Math.max(w / sky.width, h / sky.height));
-    const wide = w > 420, pw = Math.min(400, w - 20), step = wide ? 18.5 : 32, ph = 92 + LINES.length * step, top = (h - ph) / 2;
+    const wide = !portrait, pw = Math.min(400, w - 20), step = wide ? 18.5 : 32, ph = 92 + LINES.length * step, top = (h - ph) / 2;
     panel(this, w / 2, h / 2, pw, ph);
     text(this, w / 2, top + 20, 'Credits', { title: true, size: 18, colour: COLOUR.gold });
     flourish(this, w / 2, top + 34, 0.7);
     LINES.forEach(([what, who], i) => {
       const y = top + 54 + i * step;
-      if (wide) { text(this, w / 2 - 14, y, what, { align: 'right', size: 11, colour: COLOUR.mist }); text(this, w / 2 - 6, y, who, { align: 'left', size: 11 }); }
+      // The right column is the longer one, so the pair sits a little left of the middle.
+      if (wide) { text(this, w / 2 - 32, y, what, { align: 'right', size: 11, colour: COLOUR.mist }); text(this, w / 2 - 24, y, who, { align: 'left', size: 11 }); }
       else { text(this, w / 2, y - 6, what, { size: 11, colour: COLOUR.mist }); text(this, w / 2, y + 7, who, { size: 12 }); }
     });
     new Button(this, focus, w / 2, top + ph - 22, 'Back', back, { main: true, w: 110, h: 27 });

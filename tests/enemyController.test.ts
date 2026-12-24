@@ -63,3 +63,35 @@ test('a hit interrupts the wind-up; the second hit kills a guard', () => {
   assert.equal(c.state, 'dead');
   assert.ok(!run(c, 2, near).events.includes('strike'));
 });
+
+test('a sentinel blocks from the front, but not from behind or while recovering', () => {
+  const c = new EnemyController(ENEMIES.sentinel, 0); // Faces left.
+  assert.equal(c.takeHit(1, 1), 'blocked');
+  assert.equal(c.health, 3);
+  assert.equal(c.takeHit(1, -1), 'hit');
+  const other = new EnemyController(ENEMIES.sentinel, 0);
+  while (other.state !== 'recover') other.step(DT, { x: 0, vx: 0, player: { dx: -30, dy: 0 }, clearView: true, canWalk: open });
+  assert.equal(other.takeHit(1, 1), 'hit');
+});
+
+test('a sentinel is slow to turn, so jumping over it works', () => {
+  const c = new EnemyController(ENEMIES.sentinel, 0);
+  run(c, 1, () => ({ player: { dx: -100, dy: 0 } }));
+  run(c, 0.3, () => ({ player: { dx: 100, dy: 0 } }));
+  assert.equal(c.facing, -1);
+  run(c, 0.3, () => ({ player: { dx: 100, dy: 0 } }));
+  assert.equal(c.facing, 1);
+});
+
+test('a brute is hurt but never interrupted', () => {
+  const c = new EnemyController(ENEMIES.brute, 0);
+  while (c.state !== 'windup') c.step(DT, { x: 0, vx: 0, player: { dx: -30, dy: 0 }, clearView: true, canWalk: open });
+  assert.equal(c.takeHit(1, 1), 'hit');
+  assert.equal(c.state, 'windup');
+  assert.equal(c.health, 4);
+});
+
+test('an elf backs away from a player who gets close', () => {
+  const r = run(new EnemyController(ENEMIES.elf, 0), 0.7, (x) => ({ player: { dx: -40 - x, dy: 0 } }));
+  assert.ok(r.max > 5);
+});

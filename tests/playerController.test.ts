@@ -158,3 +158,22 @@ test('pits kill even while invulnerable', () => {
   s.c.takeDamage(1, 0, 10);
   assert.equal(s.c.kill(), 'died');
 });
+
+test('a throwing star needs time before the next', () => {
+  const s = ready().step({ throwPressed: true }, 2);
+  assert.equal(s.count('throw'), 1);
+  assert.ok(s.c.throwReady < 0.1);
+  s.step({ throwPressed: true }, 30);
+  assert.equal(s.count('throw'), 1);
+  s.step({}, 40).step({ throwPressed: true }, 1);
+  assert.equal(s.count('throw'), 2);
+});
+
+test('no throwing in the middle of a sword swing or while reeling', () => {
+  const s = ready().step({ attackPressed: true }, 3).step({ throwPressed: true }, 1);
+  assert.equal(s.count('throw'), 0);
+  const hurt = ready();
+  hurt.c.takeDamage(1, 0, 10);
+  hurt.step({ throwPressed: true }, 5);
+  assert.equal(hurt.count('throw'), 0);
+});

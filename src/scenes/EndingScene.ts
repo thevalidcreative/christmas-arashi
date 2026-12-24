@@ -73,9 +73,9 @@ export class EndingScene extends Phaser.Scene {
     const records = Object.values(saves().data.levels), sum = (pick: (r: (typeof records)[number]) => number) => records.reduce((n, r) => n + pick(r), 0);
     const focus = new Focus(this);
     const parts = [
-      text(this, x, mid - 80, 'Merry Christmas', { title: true, size: 27, colour: COLOUR.gold, wrap }),
+      text(this, x, mid - 80, 'Merry Christmas', { title: true, size: Math.min(27, x * 0.194), colour: COLOUR.gold }),
       flourish(this, x, mid - 56),
-      text(this, x, mid - 34, 'You brought every gift home.', { size: 14.5, wrap }),
+      text(this, x, mid - 34, sum((r) => r.gifts) >= sum((r) => r.totalGifts) && records.length === LEVELS.length ? 'You brought every gift home.' : 'The stolen gifts are home.', { size: 14.5, wrap }),
     ];
     const totals: [string, string][] = [
       ['Levels', `${records.length} of ${LEVELS.length}`], ['Stars', `${sum((r) => r.stars)} of ${LEVELS.length * 3}`],
@@ -87,7 +87,8 @@ export class EndingScene extends Phaser.Scene {
     ));
     for (const part of parts) part.setDepth(31);
     this.tweens.add({ targets: parts, alpha: { from: 0, to: 1 }, duration: 700, delay: this.tweens.stagger(70, {}) });
-    new Button(this, focus, x - 62, mid + 80, 'Play again', () => fadeTo(this, () => playLevel(this, 0)), { w: 116, h: 29, main: true }).root.setDepth(32);
-    new Button(this, focus, x + 62, mid + 80, 'Levels', () => fadeTo(this, () => openMenu(this, 'Levels')), { w: 116, h: 29 }).root.setDepth(32);
+    const bw = Math.min(116, x - 12), side = bw / 2 + 4;
+    new Button(this, focus, x - side, mid + 80, 'Play again', () => fadeTo(this, () => playLevel(this, 0)), { w: bw, h: 29, main: true }).root.setDepth(32);
+    new Button(this, focus, x + side, mid + 80, 'Levels', () => fadeTo(this, () => openMenu(this, 'Levels')), { w: bw, h: 29 }).root.setDepth(32);
   }
 }
