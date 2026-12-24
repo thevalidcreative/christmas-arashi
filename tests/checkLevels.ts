@@ -24,7 +24,7 @@ export function checkLevels(share: number, of: number) {
         if (['start', 'exit', 'checkpoint', 'crate', 'guard', 'snowman', 'elf', 'sentinel', 'brute', 'king', 'vent', 'lantern'].includes(s.kind)) {
           assert.ok(level.standable(s.x * TILE, (s.y + 1) * TILE), `${s.kind} at ${s.x},${s.y} floats`);
         }
-        if (s.kind === 'icicle' || s.kind === 'bauble') assert.ok(level.solid(s.x, s.y - 1), `${s.kind} at ${s.x},${s.y} hangs from nothing`);
+        if (s.kind === 'icicle' || s.kind === 'bauble' || s.kind === 'crusher') assert.ok(level.solid(s.x, s.y - 1), `${s.kind} at ${s.x},${s.y} hangs from nothing`);
       }
     });
   }

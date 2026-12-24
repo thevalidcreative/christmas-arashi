@@ -165,10 +165,14 @@ def boat(L, r):
 
 
 def icerock(L, r):
-    w, h = r.uniform(30, 56), r.uniform(26, 52); c = new(w, h); p = [(0, h), (w * .12, h * r.uniform(.5, .7)), (w * .34, h * r.uniform(.05, .25)), (w * .5, h * r.uniform(.2, .35)), (w * .68, h * r.uniform(.02, .2)), (w * .9, h * .6), (w, h)]
-    base = [v * .9 + a for v, a in zip(L['rock'], (0, 12, 26))]; c.part(lambda q: q.poly(*p), base, L['rim'], rim_w=.8, body=.6, grain=.1)
-    for i in (2, 4): c.flat(lambda q: q.poly(p[i], (p[i][0] + w * .1, h * .7), (p[i + 1][0], p[i + 1][1])), (10, 20, 44), .4)
-    snow_on(c, L, [p[1], p[2], p[3]], 1.9); snow_on(c, L, [p[3], p[4], (w * .8, h * .4)], 1.7); return c.done(), []
+    """A cluster of leaning, faceted boulders under snow."""
+    w, h = r.uniform(40, 66), r.uniform(26, 50); c = new(w + 8, h); base = [v * .8 + a for v, a in zip(L['rock'], (0, 10, 24))]
+    for k, (cx, s) in enumerate(((.26, .62), (.78, .5), (.5, 1.0))):
+        x, hh, ww = 4 + w * cx, h * s * .94, w * (.2 + .16 * s); lean = r.uniform(-.25, .25) * ww; top = [(x - ww * .34 + lean, h - hh * .86), (x + ww * .06 + lean, h - hh), (x + ww * .5 + lean * .6, h - hh * .74)]; crease = (x - ww * .04 + lean * .5, h - hh * .56); foot = (x + ww * .05, h + 1)
+        c.part(lambda q: q.poly((x - ww, h + 1), (x - ww * .84, h - hh * .42), *top, (x + ww * .9, h - hh * .34), (x + ww, h + 1)), base, L['rim'], rim_w=.6, body=.45, grain=.05)
+        c.flat(lambda q: q.poly(top[1], top[2], (x + ww * .9, h - hh * .34), (x + ww, h + 1), foot, crease), (4, 9, 26), .42); c.flat(lambda q: q.poly((x - ww * .84, h - hh * .42), top[0], crease, (x - ww * .4, h - hh * .2)), [min(255, v * 1.5 + 18) for v in base], .4)
+        c.flat(lambda q: q.path([top[1], crease, foot], [.2, .32, .15]), L['rim'], .45); snow_on(c, L, [(x - ww * .8, h - hh * .45), top[0], top[1], (x + ww * .3 + lean, h - hh * .88)], 1.9)
+    return c.done(), []
 
 
 def crystal(L, r):
@@ -212,8 +216,18 @@ def banner(L, r):
 
 
 def statue(L, r):
-    c = new(40, 88); s = [v * 1.15 for v in L['rock']]; c.part(lambda q: q.poly((4, 88), (6, 72), (34, 72), (36, 88)), s, L['rim'], rim_w=.6, grain=.15); c.part(lambda q: (q.limb((15, 72), (16, 52), 3.4, 3.8), q.limb((25, 72), (24, 52), 3.4, 3.8), q.curve([(12, 54), (11, 34), (20, 29), (29, 34), (28, 54)]), q.dot((20, 25), 5), q.poly((14.6, 21), (15, 6), (25, 6), (25.4, 21)), q.limb((11, 36), (8, 54), 2.6, 2.2), q.limb((29, 36), (33, 50), 2.6, 2.2), q.limb((33, 74), (33, 18), .9, .7), q.poly((31, 19), (33, 9), (35, 19))), s, L['rim'], rim_w=.7, body=.7, grain=.12)
-    snow_on(c, L, [(14.4, 6), (20, 4.6), (25.6, 6)], 1.7); snow_on(c, L, [(10, 34), (14, 31.4)], 1.4); return c.done(), []
+    """A stone nutcracker on guard, its spear grounded."""
+    c = new(44, 92); s = [v * 1.15 for v in L['rock']]; P = lambda fn, k=1.0, **o: c.part(fn, [v * k for v in s], L['rim'], **{**dict(rim_w=.6, body=.8, grain=.045), **o})
+    P(lambda q: q.poly((5, 92), (8, 82), (36, 82), (39, 92)), .85); P(lambda q: q.poly((10, 82), (11, 75), (33, 75), (34, 82)), 1.05)
+    for x in (17, 27): P(lambda q: q.poly((x - 4, 75), (x - 3.2, 55), (x + 3.4, 55), (x + 4, 75)), .8); P(lambda q: q.poly((x - 4.6, 75), (x - 3.6, 68), (x + 3.8, 68), (x + 5.4, 75)), .62)
+    P(lambda q: q.limb((36, 84), (36, 16), .9, .75), .8); P(lambda q: q.poly((33.6, 18), (36, 6), (38.4, 18), (36, 21)), 1.2)
+    P(lambda q: q.curve([(12, 58), (13, 46), (11.4, 36), (16, 31.6), (28, 31.6), (32.6, 36), (31, 46), (32, 58)])); P(lambda q: q.limb((13.4, 47.6), (30.6, 47.6), 1.3, 1.3), 1.3)
+    for a in ((15, 34, 28, 46), (29, 34, 16, 46)): c.flat(lambda q: q.limb(a[:2], a[2:], .55, .55), (0, 0, 0), .35)
+    P(lambda q: q.path([(12.4, 36), (8.6, 46), (10.6, 55)], [3, 2.6, 2.2]), .9); P(lambda q: q.path([(31.6, 36), (36, 43), (36, 48)], [3, 2.5, 2.3]), .9)
+    P(lambda q: q.curve([(17, 32), (16.6, 24), (27.4, 24), (27, 32), (22, 34)]), .95); P(lambda q: q.poly((18.4, 29), (25.6, 29), (24.4, 35), (22, 37), (19.6, 35)), 1.25)
+    for x in (19.8, 24.2): c.flat(lambda q: q.dot((x, 26.8), .9, .7), (0, 0, 0), .6)
+    P(lambda q: q.poly((15.4, 24.4), (15, 8), (29, 8), (28.6, 24.4)), .72); P(lambda q: q.limb((14.6, 23.6), (29.4, 23.6), 1.1, 1.1), 1.3); P(lambda q: q.poly(*[step((22, 15.6), 3.6 if i % 2 == 0 else 1.5, 180 + i * 36) for i in range(10)]), 1.4)
+    snow_on(c, L, [(14.6, 8), (22, 6.4), (29.4, 8)], 1.9); snow_on(c, L, [(9.4, 35), (13, 32.4), (16, 32)], 1.5); snow_on(c, L, [(6, 82), (22, 81), (38, 82)], 1.3); return c.done(), []
 
 
 def brazier(L, r):
@@ -449,7 +463,15 @@ def scene_shot(name, L, whole, H, tx, vw=480, vh=270, hero=('player', 'idle0')):
 def card(name, L, whole, H, rows): p = ASSETS / f'ui/cards/{name}.webp'; p.parent.mkdir(parents=True, exist_ok=True); scene_shot(name, L, whole, H, CARD_AT[name]).crop((160, 20, 960, 540)).resize((400, 260), Image.LANCZOS).convert('RGB').save(p, quality=82)
 
 
+def menu_ledge():
+    """The snowy outcrop the hero stands on in the menu."""
+    use('menu'); rows = ['.' * 32] * 3 + ['.' * 7 + '#' * 25] * 2 + ['.' * 9 + '#' * 23] * 2 + ['.' * 11 + '#' * 21] * 3; L = {**LOOKS['01-village'], 'cap': 8}; im = ground(rows, L, 0, 77); r = np.random.default_rng(5)
+    for x in (128, 150, 236, 300, 372, 420, 470): t = tuft(L, r); im.alpha_composite(t, (int(x * D), int(49.6 * D - t.height)))
+    im.crop((90 * D, 36 * D, 512 * D, 160 * D)).save(ASSETS / 'ui/ledge.webp', quality=88)
+
+
 if __name__ == '__main__':
+    if sys.argv[1:] == ['menu']: menu_ledge(); sys.exit()
     with Pool(4) as pool:
         plans = pool.map(plan, sys.argv[1:] or list(LOOKS), chunksize=1)
         near = lambda n, items, i: [t for t in items if t[1] + t[0].width > i * CHUNK * D_of(n) and t[1] < (i + 1) * CHUNK * D_of(n)]

@@ -78,7 +78,7 @@ export class Powers {
     mark.setVisible(on);
     if (!on) return;
     const at = middle(prey), pulse = 1 + 0.08 * Math.sin(this.spin * 9);
-    mark.setPosition(at.x, at.y).setRotation(this.spin * 1.1).setScale(pulse / FX_DENSITY);
+    mark.setPosition(at.x, at.y).setRotation(this.spin * 1.1).setScale((pulse * 0.86) / FX_DENSITY).setAlpha(0.85);
   }
 
   /** Nothing solid on the straight line there. */

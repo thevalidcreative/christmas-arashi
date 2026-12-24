@@ -26,7 +26,7 @@ export function queueCommon(loader: Phaser.Loader.LoaderPlugin) {
   loadAtlas(loader, 'fx', 'fx/fx');
   loadAtlas(loader, 'cast', 'chars/cast');
   loadAtlas(loader, 'hero', 'ui/hero');
-  for (const name of ['logo', 'button', 'buttonHot', 'panel', 'card']) loader.image(name, `assets/ui/${name}.webp`);
+  for (const name of ['logo', 'ledge', 'button', 'buttonHot', 'panel', 'card']) loader.image(name, `assets/ui/${name}.webp`);
   for (const name of ['vignette', 'dark', 'fog']) loader.image(name, `assets/fx/${name}.webp`);
   for (const name of SOUNDS) loader.audio(name, `assets/audio/${name}.mp3`);
   queueScenery(loader, 'village');

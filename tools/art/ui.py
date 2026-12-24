@@ -13,12 +13,12 @@ D = 3; ROOT = ASSETS.parents[1]; GOLD, GOLD_L, ICE = (206, 156, 78), (255, 240, 
 
 
 def ring(kind):
-    """Glass disc behind a control. kind: idle or held."""
-    n = 72; y, x = np.mgrid[0:n * D, 0:n * D].astype('float32') / D; r = np.hypot(x - 36, y - 36); held = kind == 'held'; a = smooth(33.2, 32.4, r)
-    fill = lerp(np.array((22, 34, 66), 'float32'), np.array((66, 96, 150), 'float32') if not held else np.array((190, 132, 60), 'float32'), np.clip((60 - y) / 60, 0, 1)[..., None] ** 1.6)
-    edge = np.exp(-((r - 31.2) / 1.0) ** 2); inner = np.exp(-((r - 27.4) / .5) ** 2) * .35; col = np.array((255, 232, 176) if held else (196, 216, 250), 'float32'); mix = np.clip(edge + inner, 0, 1)[..., None]
-    alpha = a * (.62 if held else .42) + edge * .5; shadow = np.clip(np.exp(-((r - 32) / 2.2) ** 2) * (r > 32.4), 0, 1) * .4; rgb = lerp(fill, col, mix); alpha2 = np.maximum(alpha * a, shadow); rgb = np.where((a > .5)[..., None], rgb, 0)
-    return Image.fromarray(np.dstack([np.clip(rgb, 0, 255), np.clip(alpha2, 0, 1) * 255]).astype('uint8'), 'RGBA')
+    """Glass disc behind a control. kind: idle, held or spent (waiting to be ready again)."""
+    n = 72; y, x = np.mgrid[0:n * D, 0:n * D].astype('float32') / D; r = np.hypot(x - 36, y - 36); held = kind == 'held'; a = smooth(33.4, 32.6, r)
+    fill = lerp(np.array((10, 15, 32), 'float32'), np.array((54, 74, 116), 'float32') if not held else np.array((206, 150, 76), 'float32'), (np.clip((52 - y) / 52, 0, 1) ** 1.7 * .85)[..., None])
+    edge = np.exp(-((r - 31.4) / .85) ** 2) * (.62 + .38 * np.clip(-(y - 36) / 32, -1, 1)); bloom = np.exp(-((r - 31.4) / 4) ** 2) * (.5 if held else .16); shine = smooth(24, 27, r) * smooth(30, 27.6, r) * smooth(30, 10, y) * .28
+    col = np.array((255, 236, 186) if held else (226, 236, 255), 'float32'); mix = np.clip(edge + shine + bloom * a, 0, 1)[..., None]; alpha = np.maximum(a * (.66 if held else .5) + edge * .5, bloom); rgb = np.where((r > 32.8)[..., None], col, lerp(fill, col, mix))
+    return Image.fromarray(np.dstack([np.clip(rgb, 0, 255), np.clip(alpha, 0, 1) * 255]).astype('uint8'), 'RGBA')
 
 
 def icon(name):
@@ -44,6 +44,18 @@ def icon(name):
     if name == 'share': P(lambda q: (q.limb((16, 6), (16, 19), 1.4, 1.4), q.path([(11, 9), (16, 4), (21, 9)], [1.4] * 3), q.path([(11, 13), (7, 13), (7, 28), (25, 28), (25, 13), (21, 13)], [1.4] * 6)))
     if name == 'plus': P(lambda q: (q.path([(7, 7), (25, 7), (25, 25), (7, 25), (7, 7)], [1.3] * 5), q.limb((16, 11), (16, 21), 1.3, 1.3), q.limb((11, 16), (21, 16), 1.3, 1.3)))
     if name == 'expand': P(lambda q: [q.path([(16 + sx * 5, 16 + sy * 11), (16 + sx * 11, 16 + sy * 11), (16 + sx * 11, 16 + sy * 5)], [1.6] * 3) for sx in (-1, 1) for sy in (-1, 1)])
+    if name == 'dash': P(lambda q: (q.poly((29, 16), (16, 6), (19.6, 13.4), (12, 13.4), (12, 18.6), (19.6, 18.6), (16, 26)), [q.limb((3, y), (9.4 - abs(y - 16) * .2, y), .5, 1.1) for y in (11, 16, 21)]))
+    if name == 'cloak':
+        P(lambda q: q.curve([(16, 3), (22, 6), (24, 13), (27, 27), (21, 24.6), (16, 28.6), (11, 24.6), (5, 27), (8, 13), (10, 6)])); c.flat(lambda q: q.curve([(16, 7), (20, 9.4), (20.4, 14), (16, 17.4), (11.6, 14), (12, 9.4)]), (12, 18, 36))
+        for x in (13.7, 18.3): c.flat(lambda q: q.dot((x, 12.2), 1.2, .8), (150, 226, 255))
+    if name == 'storm':
+        for a in range(0, 360, 60): P(lambda q: (q.limb((16, 16), step((16, 16), 13, a), 1.3, .8), [q.limb(step((16, 16), 7.6, a), step(step((16, 16), 7.6, a), 5, a + s), 1, .5) for s in (-50, 50)]), (206, 234, 255))
+    if name == 'fan':
+        for a, k in ((52, .62), (90, .8), (128, .62)): m = step((3, 16), 20, a); P(lambda q: q.poly(*[step(m, (9 if i % 2 == 0 else 3) * k, i * 45 + 10) for i in range(8)]))
+    if name == 'edge':
+        P(lambda q: q.poly((27, 3), (29, 5), (14, 24), (9.6, 21))); P(lambda q: q.limb((7, 18), (15.6, 26), 1.3, 1.3), GOLD); P(lambda q: q.limb((10, 23), (5, 28), 1.4, 1.6), (150, 36, 44)); P(lambda q: [q.limb((21 + d, 20 + d), (25 + d, 16 + d), .8, .2) for d in (0, 4)], (255, 214, 130))
+    if name == 'heartPlus': P(lambda q: q.poly(*[(16 + 12 * sin(t) ** 3, 14.6 - 11 * (13 * cos(t) - 5 * cos(2 * t) - 2 * cos(3 * t) - cos(4 * t)) / 17) for t in np.linspace(0, 2 * pi, 40)]), (196, 30, 46)); P(lambda q: (q.limb((16, 9), (16, 19), 1.4, 1.4), q.limb((11, 14), (21, 14), 1.4, 1.4)))
+    if name == 'skills': P(lambda q: q.poly(*[step((16, 16.8), 13 if i % 2 == 0 else 5.6, 180 + i * 36) for i in range(10)]), (240, 188, 84))
     return c.done()
 
 
@@ -54,12 +66,29 @@ def heart(full):
     return c.done()
 
 
-def plate(w, h, hot=False, gold=True, alpha=.86):
-    """Nine-slice panel: dark frosted glass, a fine metal edge and cut corners."""
-    n = 9; pts = lambda i: [(n + i * .4, i), (w - n - i * .4, i), (w - i, n + i * .4), (w - i, h - n - i * .4), (w - n - i * .4, h - i), (n + i * .4, h - i), (i, h - n - i * .4), (i, n + i * .4)]
-    c = Canvas(w, h, D); edge, light = (GOLD, GOLD_L) if gold else ((104, 126, 176), (214, 228, 255)); c.flat(lambda q: q.poly(*pts(.4)), edge); c.flat(lambda q: q.poly(*pts(1.4)), (0, 0, 0)); im = c.done(); a = np.asarray(im, 'float32').copy(); y = np.mgrid[0:a.shape[0], 0:a.shape[1]][0] / a.shape[0]
-    inside = (a[..., 0] < 40) & (a[..., 3] > 200); top, low = ((120, 34, 42), (58, 14, 28)) if hot else ((34, 50, 88), (13, 20, 42)); body = lerp(np.array(top, 'float32'), np.array(low, 'float32'), y[..., None]); a[..., :3] = np.where(inside[..., None], body, a[..., :3] * (1.25 - .5 * y[..., None])); a[..., 3] = np.where(inside, 255 * alpha, a[..., 3])
-    im = Image.fromarray(np.clip(a, 0, 255).astype('uint8'), 'RGBA'); g = Canvas(w, h, D); g.flat(lambda q: q.path([p for p in pts(3)] + [pts(3)[0]], [.22] * 9), light, .4); im.alpha_composite(g.done()); return im
+def plate(w, h, kind='panel'):
+    """Nine-slice glass: a soft shadow, a dark gradient body and one bright hairline along the top."""
+    W, H = w * D, h * D; y, x = np.mgrid[0:H, 0:W].astype('float32') / D; pad, rad = 3.2, 4.2; dx, dy = np.abs(x - w / 2) - (w / 2 - pad - rad), np.abs(y - h / 2) - (h / 2 - pad - rad); d = np.hypot(np.maximum(dx, 0), np.maximum(dy, 0)) + np.minimum(np.maximum(dx, dy), 0) - rad
+    v = np.clip((y - pad) / (h - 2 * pad), 0, 1); looks = dict(panel=((30, 42, 76), (9, 14, 31), (232, 196, 128), .95), card=((26, 36, 64), (10, 15, 32), (140, 168, 224), .9), button=((38, 52, 90), (17, 25, 50), (166, 192, 240), .92), hot=((196, 40, 50), (92, 14, 30), (255, 214, 160), .98)); top, low, line, al = looks[kind]
+    body = lerp(np.array(top, 'float32'), np.array(low, 'float32'), v[..., None] ** .8); inside = smooth(.35, -.35, d); sheen = smooth(-4.5, -.6, d) * (1 - v) ** 2 * .22; edge = np.exp(-((d + .55) / .42) ** 2) * (.95 - .72 * v); rgb = lerp(body, np.array(line, 'float32'), np.clip(edge + sheen, 0, 1)[..., None]); shade = np.exp(-(np.maximum(d, 0) / 1.5) ** 1.4) * .5
+    if kind == 'hot': rgb = rgb + (np.exp(-((v - 1) / .22) ** 2) * inside)[..., None] * np.array((60, 18, 8), 'float32')
+    alpha = np.maximum(inside * al, shade * (1 - inside)); rgb = np.where((inside > .02)[..., None], rgb, np.array((3, 5, 14), 'float32')); return Image.fromarray(np.dstack([np.clip(rgb, 0, 255), alpha * 255]).astype('uint8'), 'RGBA')
+
+
+def stroke(col=((206, 30, 44), (120, 12, 28)), seed=3, w=230, h=40):
+    """One dry sweep of a brush."""
+    y, x = np.mgrid[0:h * D, 0:w * D].astype('float32') / D; u = x / w; mid = h / 2 + 2.4 * np.sin(u * 2.6 + .4); half = h * .36 * smooth(0, .06, u) * (1 - .5 * smooth(.55, 1, u)); hair = fbm(x * .12, y * 1.6 + 20, seed, 4, 4, .6); dry = smooth(.35, 1.02, u) ** 1.3; d = np.abs(y - mid) - half * (.82 + .36 * hair); a = smooth(.7, -.7, d) * smooth(dry * 1.02 - .12, dry * 1.02 + .12, hair + .16 * (1 - u)) * smooth(1, .93, u)
+    c = lerp(np.array(col[0], 'float32'), np.array(col[1], 'float32'), np.clip(u * .8 + (hair - .5) * .5, 0, 1)[..., None]); return Image.fromarray(np.dstack([np.clip(c, 0, 255), np.clip(a, 0, 1) * 255]).astype('uint8'), 'RGBA')
+
+
+def medallion():
+    """The hero's face in a ring, for the HUD."""
+    import cast
+    if not cast.PARTS: cast.build()
+    n = 40; im = Image.new('RGBA', (n * D * 2, n * D * 2)); y, x = np.mgrid[0:im.height, 0:im.width].astype('float32') / (D * 2); r = np.hypot(x - 20, y - 20); body = lerp(np.array((44, 62, 108), 'float32'), np.array((10, 14, 30), 'float32'), np.clip(y / 40, 0, 1)[..., None]); edge = np.exp(-((r - 17.6) / .8) ** 2); rgb = lerp(body, np.array((240, 204, 136), 'float32'), (edge * (.95 - .5 * y / 40))[..., None]); base = Image.fromarray(np.dstack([rgb, smooth(18.6, 18, r) * 255]).astype('uint8'), 'RGBA')
+    def put(name, px, py, k, turn=0):
+        w, h, (ox, oy), fn = cast.PARTS['ninja-' + name]; c = Canvas(w, h, k, 3); fn(c, lambda a, b: (ox + a, oy + b)); p = c.done(); im.alpha_composite(p, (int(px * D * 2 - ox * k), int(py * D * 2 - oy * k)))
+    k = 15.5; put('tip', 11.5, 16.5, k); put('head', 20, 32, k); put('eyes', 24, 20, k); mask = np.asarray(im, 'float32').copy(); mask[..., 3] *= smooth(17.4, 16.8, r); base.alpha_composite(Image.fromarray(mask.astype('uint8'), 'RGBA')); return base.resize((n * D, n * D), Image.LANCZOS)
 
 
 def bar(kind):
@@ -102,10 +131,21 @@ def overlays():
     y, x = np.mgrid[0:160, 0:1024].astype('float32'); n = fbm(x, y * 2.2, 5, 256, 5, .55, 1024); a = smooth(.42, .8, n) * np.sin(np.pi * y / 160) ** 1.4 * .8; Image.fromarray(np.dstack([a * 0 + 255] * 3 + [a * 255]).astype('uint8'), 'RGBA').save(ASSETS / 'fx/fog.webp', quality=70)
 
 
+def medallion_head():
+    """The hero's head, large, for the app icon."""
+    import cast
+    if not cast.PARTS: cast.build()
+    k = 46; im = Image.new('RGBA', (30 * k, 26 * k))
+    c = Canvas(30, 26, k, 2)
+    for name, px, py, a in (('tip', 13.6, 11.6, .62), ('head', 16.5, 20, 0), ('eyes', 18.1, 15.1, 0)): cast.PARTS['ninja-' + name][3](c, lambda u, v: (px + u * cos(a) - v * sin(a), py + u * sin(a) + v * cos(a)))
+    im = c.done()
+    return im.crop(im.getbbox())
+
+
 def app_icons():
     import json
     out = ROOT / 'public/icons'; out.mkdir(exist_ok=True); S = 1024; sky = Image.open(ASSETS / 'scenery/village_0.webp').convert('RGBA'); y, x = np.mgrid[0:S, 0:S].astype('float32'); bg = lerp(np.array((44, 74, 134), 'float32'), np.array((8, 12, 32), 'float32'), np.clip(np.hypot(x - 512, y - 430) / 720, 0, 1)[..., None]); d = np.hypot(x - 560, y - 400); moon = smooth(292, 288, d); bg = bg + (np.exp(-d / 330) * 110)[..., None] * np.array((1, .9, .7)); bg = lerp(bg, np.array((250, 236, 204), 'float32') * (.84 + .2 * fbm(x, y, 6, 256, 5))[..., None], moon[..., None])
-    im = Image.fromarray(np.clip(bg, 0, 255).astype('uint8'), 'RGB').convert('RGBA'); import figures; p = dict(figures.ninja()['idle'][2]); p['sword'] = 128; p['arm'] = (30, 74); hero = figures.figure(p, figures.NINJA, density=14); box = hero.getbbox(); hero = hero.crop(box); k = 700 / hero.height; hero = hero.resize((int(hero.width * k), 700), Image.LANCZOS)
+    im = Image.fromarray(np.clip(bg, 0, 255).astype('uint8'), 'RGB').convert('RGBA'); hero = medallion_head(); k = 700 / hero.height; hero = hero.resize((int(hero.width * k), 700), Image.LANCZOS)
     g = Canvas(256, 256, 4); r = np.random.default_rng(3); g.part(lambda q: q.curve([(-10, 214), (50, 204), (128, 210), (200, 202), (266, 212), (270, 280), (-14, 280)]), (120, 144, 196), (255, 255, 255), rim_w=1.6, grain=.03); im.alpha_composite(hero, (512 - hero.width // 2 - 20, 168)); im.alpha_composite(g.done())
     for i in range(90): a = r.uniform(2, 7); cx, cy = r.uniform(0, S, 2); ImageDraw.Draw(im, 'RGBA').ellipse((cx - a, cy - a, cx + a, cy + a), fill=(255, 255, 255, int(r.uniform(60, 190))))
     im = im.convert('RGB'); im.save(out / 'maskable-512.png') if False else None
@@ -125,8 +165,8 @@ def splashes():
 
 if __name__ == '__main__':
     f = {f'ring-{k}': ring(k) for k in ('idle', 'held')}
-    f |= {f'icon-{n}': icon(n) for n in ('left', 'right', 'jump', 'sword', 'star', 'pause', 'play', 'back', 'home', 'retry', 'gear', 'levels', 'info', 'lock', 'check', 'install', 'share', 'plus', 'expand')}
-    f |= {'heart': heart(True), 'heartEmpty': heart(False), 'track': bar('track'), 'fill': bar('fill'), 'fillRed': bar('red'), 'knob': knob(), 'flourish': flourish()}
+    f |= {f'icon-{n}': icon(n) for n in ('left', 'right', 'jump', 'sword', 'star', 'pause', 'play', 'back', 'home', 'retry', 'gear', 'levels', 'info', 'lock', 'check', 'install', 'share', 'plus', 'expand', 'dash', 'cloak', 'storm', 'fan', 'edge', 'heartPlus', 'skills')}
+    f |= {'heart': heart(True), 'heartEmpty': heart(False), 'track': bar('track'), 'fill': bar('fill'), 'fillRed': bar('red'), 'knob': knob(), 'flourish': flourish(), 'medallion': medallion(), 'stroke': stroke(), 'strokeDark': stroke(((30, 42, 78), (12, 18, 38)), 9)}
     pack(f, 'ui/ui', 1024, 92); (ASSETS / 'ui').mkdir(exist_ok=True)
-    for name, im in dict(button=plate(60, 36), buttonHot=plate(60, 36, True), panel=plate(80, 80, False, True, .93), card=plate(60, 60, False, False, .9)).items(): im.save(ASSETS / f'ui/{name}.webp', lossless=True)
+    for name, im in dict(button=plate(60, 40, 'button'), buttonHot=plate(60, 40, 'hot'), panel=plate(80, 80, 'panel'), card=plate(60, 60, 'card')).items(): im.save(ASSETS / f'ui/{name}.webp', lossless=True)
     overlays(); logo(); app_icons(); splashes()

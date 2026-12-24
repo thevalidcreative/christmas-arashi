@@ -59,7 +59,7 @@ class Canvas:
     def flat(self, fn, col, alpha=1.0, soft=0.0):
         m = self.mask(fn)
         if soft: m = m.filter(ImageFilter.GaussianBlur(soft * self.k))
-        layer = Image.new('RGBA', self.im.size, tuple(col) + (0,)); layer.putalpha(m.point(lambda v: int(v * alpha)))
+        layer = Image.new('RGBA', self.im.size, tuple(int(min(255, v)) for v in col) + (0,)); layer.putalpha(m.point(lambda v: int(v * alpha)))
         self.im.alpha_composite(layer)
 
     def done(self): return self.im.resize(self.size, Image.BOX if self.ss == 2 else Image.LANCZOS)

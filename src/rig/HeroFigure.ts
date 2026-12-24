@@ -16,7 +16,10 @@ export class HeroFigure {
     this.rig = new Rig(scene, 'ninja', depth, { texture: 'hero', density: 11, zoom, cloth: !still });
     this.rig.jumpTo(this.base);
     for (let i = 0; i < 40; i++) this.place(1 / 60);
-    if (!still) scene.events.on('update', (_: number, delta: number) => this.place(Math.min(0.05, delta / 1000)));
+    if (still) return;
+    const move = (_: number, delta: number) => this.place(Math.min(0.05, delta / 1000));
+    scene.events.on('update', move);
+    scene.events.once('shutdown', () => scene.events.off('update', move));
   }
 
   private place(dt: number) {

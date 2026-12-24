@@ -7,8 +7,9 @@ window.playthrough = async (budgetMs = 30000) => {
   if (!st || st.level !== s.index || st.stats !== s.stats) {
     st = window.bot = { level: s.index, stats: s.stats, damage: [], deaths: [], frames: 0, hp: 3, moves: 0, stuck: 0, cost: movesToExit(explore(level).edges) };
   }
+  const saws = s.traps.filter((t) => t.at), bells = s.traps.filter((t) => t.falling);
   const keys = {}, hold = (k, on) => { if (!!keys[k] !== on) { keys[k] = on; on ? h.down(k) : h.up(k); } };
-  const release = () => ['left', 'right', 'space', 'j', 'k'].forEach((k) => hold(k, false));
+  const release = () => ['left', 'right', 'space', 'j', 'k', 'l'].forEach((k) => hold(k, false));
   const X = () => h.b.center.x, F = () => h.b.bottom, dead = () => h.c.health.isDead;
   const tick = (n = 1) => { for (let i = 0; i < n; i++) {
     h.step(); st.frames++;
@@ -46,6 +47,8 @@ window.playthrough = async (budgetMs = 30000) => {
           const nx = Math.max(x - 6, Math.min(bx, x + 6)) - bx, ny = Math.max(feet - 26, Math.min(by, feet)) - by;
           if (nx * nx + ny * ny < 15 ** 2) return true;
         }
+        for (const w of saws) { if (Math.abs(w.at(f / 60) - x) < 17 && feet > w.y - 13 && feet - 26 < w.y + 10) return true; }
+        for (const b of bells) if (Math.abs(b.x - x) < 21 && [-0.08, 0, 0.08, 0.16].some((e) => b.falling(f / 60 + e)) && feet > b.top) return true;
         for (const i of icicles) if ((i.state === 'shake' || i.state === 'fall') && Math.abs(i.x - x) < 12 && f < 40 && feet > i.y) return true;
         return false;
       },
@@ -67,6 +70,8 @@ window.playthrough = async (budgetMs = 30000) => {
     if (shot) { if (Math.abs(shot.x - X()) < 48) strike(shot.x - X()); else tick(); return true; }
     const spirit = spirits()[0];
     if (spirit) { const dx = spirit.x - X(); if (Math.hypot(dx, spirit.y - h.b.center.y) < 40) strike(dx || 1); else tick(); return true; }
+    const { prey } = s.around;
+    if (prey && h.c.dashReady >= 1 && Math.abs(prey.dy) < 24 && ground(X() + prey.dx + Math.sign(prey.dx) * 26) && ground(X() + prey.dx)) { hold('l', true); tick(); hold('l', false); st.kills = (st.kills ?? 0) + 1; for (let i = 0; i < 30 && h.c.isLunging; i++) tick(); return true; }
     const e = walkers()[0];
     if (!e) return false;
     const dx = e.body.center.x - X(), far = Math.abs(dx), toward = Math.sign(dx) || 1, { state } = e.controller, reach = e.t.strike ? e.t.strike.offsetX + e.t.strike.width + 10 : 0;
@@ -140,11 +145,13 @@ window.playthrough = async (budgetMs = 30000) => {
     }
     if (!best || (riding && wait < 600 && bestCost > (st.boarded ?? Infinity) - 0.5)) { wait++; tick(); if (shaky) wait += 20; continue; }
     wait = 0; calm = 0; st.moves++; st.boarded = bestCost;
-    for (let f = 0, aired = false; f < 200 && !dead() && !s.finished; f++) {
-      const jumping = best.hold > 0, steer = jumping || aired || f < best.run ? best.dir : 0;
+    for (let f = 0, aired = false, heading = best.dir; f < (best.wall ? 620 : 200) && !dead() && !s.finished; f++) {
+      const kick = best.wall && h.c.state === 'wallSlide';
+      if (kick && best.wall === 'zig') heading = -heading;
+      const jumping = best.hold > 0, steer = jumping || aired || f < best.run ? heading : 0;
       hold('left', steer < 0); hold('right', steer > 0);
-      if (f === best.second) hold('space', false);
-      hold('space', (f >= 1 && f <= best.hold) || (best.second !== null && f >= best.second));
+      if (f === best.second || kick) hold('space', false);
+      hold('space', (best.wall && f >= 1) || (f >= 1 && f <= best.hold) || (best.second !== null && f >= best.second));
       if (s.shots.threatens(X(), h.b.center.y, 80)) { hold('j', false); hold('j', true); }
       tick(); hold('j', false);
       if (!h.c.grounded) aired = true;

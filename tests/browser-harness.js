@@ -2,7 +2,7 @@
 // against the real physics. Load it in the page, then use window.harness.
 window.harness ??= (() => {
   const game = window.game, scene = game.scene.getScene('Game'), codes = {
-    left: 37, right: 39, a: 65, d: 68, w: 87, up: 38, space: 32, j: 74, k: 75, x: 88, p: 80, esc: 27, enter: 13, down: 40 };
+    left: 37, right: 39, a: 65, d: 68, w: 87, up: 38, space: 32, j: 74, k: 75, l: 76, q: 81, e: 69, x: 88, p: 80, esc: 27, enter: 13, down: 40 };
   game.loop.stop();
   let t = performance.now();
   const send = (type, k) => window.dispatchEvent(new KeyboardEvent(type, { keyCode: codes[k], bubbles: true, cancelable: true }));

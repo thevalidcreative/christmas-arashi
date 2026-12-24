@@ -26,13 +26,15 @@ const RAISED: Record<Kind, Pose> = {
 };
 const cut = (far: Part) => timeline([0, pose({ ...wide, lean: 4, nu: 172, nh: 178, sword: 184, ...far })], [0.35, pose({ ...wide, lean: 28, x: 4, nu: 90, nh: 70, sword: 62, ...far })],
   [0.7, pose({ ...wide, lean: 34, x: 6, nu: 50, nh: 30, sword: 18, ...far })], [1, pose({ ...wide, lean: 30, x: 6, nu: 46, nh: 28, sword: 14, ...far })]);
+/** Hammers stop at the ground instead of passing through it. */
+const smash = timeline([0, pose({ ...wide, lean: 0, nu: 176, nh: 184, fu: 164, fh: 180, sword: 190 })], [0.35, pose({ ...wide, lean: 22, x: 4, nu: 98, nh: 88, fu: 86, fh: 72, sword: 92 })], [0.7, pose({ ...wide, lean: 26, x: 6, nu: 76, nh: 74, fu: 66, fh: 58, sword: 52 })], [1, pose({ ...wide, lean: 26, x: 6, nu: 74, nh: 72, fu: 64, fh: 56, sword: 50 })]);
 const STRIKE: Record<Kind, (t: number) => Pose> = {
-  guard: cut({ fu: -36, fh: -14 }), sentinel: cut({ fu: 40, fh: 70 }), brute: cut({ fu: 70, fh: 44 }), king: cut({ fu: 70, fh: 44 }),
+  guard: cut({ fu: -36, fh: -14 }), sentinel: cut({ fu: 40, fh: 70 }), brute: smash, king: smash,
   elf: timeline([0, RAISED.elf], [0.4, pose({ ...wide, lean: 4, nu: 92, nh: 92, fu: 40, fh: 60, sword: 90 })], [1, pose({ ...wide, lean: 6, nu: 84, nh: 86, fu: 10, fh: 40, sword: 84 })]),
 };
 const SPENT: Record<Kind, Pose> = {
   guard: pose({ ...wide, lean: 22, head: 8, nu: 30, nh: 26, fu: -10, fh: 20, sword: 30 }), sentinel: pose({ ...wide, lean: 18, head: 8, nu: 28, nh: 30, fu: 40, fh: 60, sword: 36 }),
-  elf: pose({ lean: 8, nu: 40, nh: 66, fu: -10, fh: 40, sword: 20 }), brute: pose({ ...wide, lean: 36, x: 4, nu: 48, nh: 28, fu: 60, fh: 36, sword: 16 }), king: pose({ ...wide, lean: 38, x: 5, nu: 48, nh: 28, fu: 60, fh: 36, sword: 14 }),
+  elf: pose({ lean: 8, nu: 40, nh: 66, fu: -10, fh: 40, sword: 20 }), brute: pose({ ...wide, lean: 28, x: 4, nu: 72, nh: 68, fu: 62, fh: 52, sword: 48 }), king: pose({ ...wide, lean: 30, x: 5, nu: 72, nh: 68, fu: 62, fh: 52, sword: 47 }),
 };
 const ROAR = timeline([0, pose({ ...wide, lean: 18, head: 16, nu: 40, nh: 60, fu: 40, fh: 80, sword: 112 })], [0.3, pose({ ...wide, lean: 20, head: 18, nu: 40, nh: 60, fu: 40, fh: 80, sword: 112 })], [0.5, pose({ ...wide, lean: -22, head: -18, nu: -60, nh: -100, fu: 100, fh: 150, sword: -150 })], [1, pose({ ...wide, lean: -20, head: -20, nu: -64, nh: -104, fu: 104, fh: 154, sword: -154 })]);
 /** Seconds each king attack is swung over. */

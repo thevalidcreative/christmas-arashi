@@ -4,7 +4,8 @@ import { PlayerController } from '../src/logic/PlayerController.ts';
 
 const DT = 1 / 60, HW = PLAYER_BODY.width / 2, HT = PLAYER_BODY.height;
 
-export interface Move { dir: -1 | 0 | 1; hold: number; second: number | null; run: number }
+/** `wall`: whenever the player clings, jump again; `zig` crosses to the opposite wall, `climb` returns to the same one. */
+export interface Move { dir: -1 | 0 | 1; hold: number; second: number | null; run: number; wall?: 'zig' | 'climb' }
 export interface Node { x: number; feet: number; from: Node | null; move: Move | null }
 
 /** Anywhere there is, or can at some moment be, a platform to land on. */
@@ -32,8 +33,8 @@ export function simulate(level: Level, start: { x: number; feet: number }, move:
     return false;
   };
   const solid = (tx: number, ty: number) => level.solid(tx, ty);
-  let aired = false;
-  for (let i = 0; i < 200; i++) {
+  let aired = false, heading = move.dir, kicks = 0;
+  for (let i = 0; i < (move.wall ? 620 : 200); i++) {
     x += vx * DT;
     if (over(solid)) {
       x = vx > 0 ? Math.floor((x + HW) / TILE) * TILE - HW : Math.ceil((x - HW) / TILE) * TILE + HW;
@@ -60,10 +61,13 @@ export function simulate(level: Level, start: { x: number; feet: number }, move:
     const jumping = move.hold > 0;
     if (floor && live?.escaping && level.spikes(Math.floor(x / TILE), Math.floor((feet - 1) / TILE)) && i > 2) return null;
     if (floor && i > 2 && (jumping ? aired : aired || i >= move.run)) return { x, feet };
-    const steer = jumping || aired || i < move.run ? move.dir : 0;
-    const pressed = (jumping && i === 1) || i === move.second;
-    const held = (i >= 1 && i <= move.hold) || (move.second !== null && i >= move.second);
-    ({ vx, vy, gravity } = c.step(DT, { moveX: steer, jumpPressed: pressed, jumpHeld: held, attackPressed: false }, { vx, vy, onFloor: floor, grip: floor && level.icy(x, feet + 2) ? PLAYER_TUNING.iceGrip : 1 }));
+    const kick = move.wall !== undefined && c.state === 'wallSlide';
+    if (kick && ++kicks > 9) return null;
+    if (kick && move.wall === 'zig') heading = -heading as -1 | 0 | 1;
+    const steer = jumping || aired || i < move.run ? heading : 0;
+    const pressed = (jumping && i === 1) || i === move.second || kick;
+    const held = move.wall !== undefined || (i >= 1 && i <= move.hold) || (move.second !== null && i >= move.second);
+    ({ vx, vy, gravity } = c.step(DT, { moveX: steer, jumpPressed: pressed, jumpHeld: held, attackPressed: false }, { vx, vy, onFloor: floor, grip: floor && level.icy(x, feet + 2) ? PLAYER_TUNING.iceGrip : 1, wall: level.wallBeside(x - HW, x + HW, feet - HT, feet) }));
   }
   return null;
 }
@@ -74,6 +78,7 @@ for (const dir of [1, -1] as const) {
   for (const hold of [2, 10, 60]) MOVES.push({ dir, hold, second: null, run: 0 });
   for (const second of [14, 22, 30, 36]) MOVES.push({ dir, hold: second - 2, second, run: 0 });
 }
+for (const dir of [1, -1] as const) for (const wall of ['zig', 'climb'] as const) MOVES.push({ dir, hold: 60, second: null, run: 0, wall });
 MOVES.push({ dir: 0, hold: 60, second: null, run: 0 }, { dir: 0, hold: 20, second: 22, run: 0 });
 
 export const placeId = (p: { x: number; feet: number }) => `${Math.round(p.x / 6)},${Math.round(p.feet / 4)}`;

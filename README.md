@@ -40,15 +40,21 @@ browsers.
 
 ## Game Features
 
--   **Side-scrolling platforming:** Run, jump, double jump, and cross
-    rafts, ice, and crumbling platforms.
+-   **Side-scrolling platforming:** Run, double jump, slide down walls,
+    kick off them, and cross rafts, ice, and crumbling platforms.
 -   **Ninja combat:** Strike with the sword, throw stars, and cut enemy
     shots out of the air.
+-   **Dash and Speed Kill:** Dash through danger, or tap near a marked
+    enemy to cross to it and cut it down in one move.
+-   **Stealth:** Enemies that have not noticed you fall to a single blow
+    from behind.
+-   **Skills:** Spend the stars you earn on six skills, including the
+    Frost Cloak and the Blizzard.
 -   **Enemy encounters:** Fight guards, snowmen, elf archers, shielded
     nutcrackers, brutes, and frost wisps, each with its own behaviour.
 -   **Final boss:** Face the Krampus King in a three-phase battle.
 -   **Environmental hazards:** Watch out for spikes, falling icicles,
-    swinging baubles, frost vents, wind, darkness, and deep drops.
+    swinging baubles, spinning blades, crushing bells, frost vents, wind, darkness, and deep drops.
 -   **Gift collection:** Find the gifts in every level, some hidden in
     crates, and earn up to three stars.
 -   **Checkpoints:** Lit trees save your place and restore your health.
@@ -86,6 +92,10 @@ between you and his throne.
 | Jump, and again in the air | `Space`, `↑`, or `W` | Large button on the right |
 | Sword | `J` or `X` | Sword button |
 | Throwing star | `K` or `C` | Star button |
+| Dash, or Speed Kill near a marked enemy | `L` or `Shift` | Dash button |
+| Slide down a wall, then kick off | Hold towards it, then jump | Same |
+| Frost Cloak, once learned | `Q` or `U` | Cloak button |
+| Blizzard, once learned | `E` or `I` | Snowflake button |
 | Pause | `Esc` or `P` | Pause button |
 
 In menus, use the arrow keys and `Enter`.
@@ -189,6 +199,7 @@ christmas-arashi/
 │   │   ├── catalog.ts         # Name, weather, and music of each level
 │   │   └── maps/              # Levels as plain text files
 │   ├── logic/                 # Game rules, independent of Phaser
+│   ├── rig/                   # Jointed characters, their moves, and cloth
 │   ├── scenes/                # Loading, menus, gameplay, and ending
 │   ├── systems/               # Input, camera, audio, and effects
 │   ├── ui/                    # Buttons, panels, and touch controls
@@ -207,7 +218,7 @@ christmas-arashi/
 
 ## Progress and Offline Support
 
-Unlocked levels, stars, gifts, best times, scores, and settings are saved
+Unlocked levels, stars, skills, gifts, best times, scores, and settings are saved
 in the browser on your device. They do not move between devices, and
 clearing the browser's site data erases them.
 

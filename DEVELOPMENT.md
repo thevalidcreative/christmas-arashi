@@ -21,6 +21,8 @@ npm run preview   # play the finished build
 | Jump, again in the air | Space, Up or W | Big button |
 | Sword | J or X | Sword button |
 | Throwing star | K or C | Star button |
+| Dash, or Speed Kill near a marked enemy | L or Shift | Dash button |
+| Frost Cloak, Blizzard (once learned) | Q, E | Their own buttons |
 | Pause | Esc or P | Pause button |
 
 ## Test it
@@ -37,6 +39,8 @@ The browser tests need Chrome. Set `CHROME` to its program if it is not found.
 
 ## Change it
 
-- Levels are text files in `src/levels/maps`; the characters are explained in `src/logic/Level.ts`. After changing one, repaint it with `python3 tools/art/terrain.py <level id>` (needs Pillow and numpy).
+- Levels are written in shorthand in `tools/levels/design.py`, which makes the text maps in `src/levels/maps`. After changing one, repaint it with `python3 tools/art/terrain.py <level id>` (needs Pillow and numpy; all ten take several minutes).
+- Characters are painted in parts by `tools/art/cast.py` and posed live by `src/rig`: `hero.ts` and `fiend.ts` hold every pose.
+- Skills and their prices: `src/config/skills.ts`.
 - How the player feels: `src/config/tuning.ts`. Enemies, traps and the boss: `src/config/enemies.ts`.
 - Sound and music: `python3 tools/generate_audio.py` (needs numpy and ffmpeg).

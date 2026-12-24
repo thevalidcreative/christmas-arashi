@@ -26,6 +26,7 @@ export class Cues {
   private readonly embers: Emitter;
   private readonly glitter: Emitter;
   private readonly dust: Emitter;
+  private readonly wash: Phaser.GameObjects.Rectangle;
 
   constructor(scene: Phaser.Scene, onCue: (cue: Cue) => void) {
     this.scene = scene;
@@ -36,6 +37,7 @@ export class Cues {
       sprite.on(Phaser.Animations.Events.ANIMATION_COMPLETE, () => sprite.setVisible(false));
       return sprite;
     });
+    this.wash = scene.add.rectangle(-60, -40, 10, 10, 0xffffff).setOrigin(0).setScrollFactor(0).setAlpha(0).setDepth(DEPTH.vignette);
     const one = 1 / FX_DENSITY, add = Phaser.BlendModes.ADD;
     this.sparks = scene.add.particles(0, 0, 'fx', {
       frame: 'dot', blendMode: add, speed: { min: 70, max: 230 }, scaleX: { start: one * 0.9, end: 0 }, scaleY: { start: one * 0.35, end: 0 },
@@ -62,6 +64,13 @@ export class Cues {
 
   /** Sparks from a blade on its rail. */
   grind(x: number, y: number) { this.sparks.explode(1, x, y); }
+
+  /** A soft wash of light, never enough to hide the action. */
+  private flash(colour: number, alpha: number, ms: number) {
+    this.wash.setFillStyle(colour).setAlpha(alpha).setSize(view.world.w * 1.3, view.world.h * 1.3);
+    this.scene.tweens.killTweensOf(this.wash);
+    this.scene.tweens.add({ targets: this.wash, alpha: 0, duration: ms });
+  }
 
   /** A quick push of the camera towards the action. */
   private punch(amount: number, ms: number) {
@@ -96,7 +105,7 @@ export class Cues {
         this.hitStop.trigger(FEEL.killStop);
         this.punch(0.07, 330);
         camera.shake(130, 0.006);
-        camera.flash(90, 200, 225, 255, false);
+        this.flash(0xdcebff, 0.2, 110);
         break;
       case 'dash': this.effect('dashLine', x - facing * 14, y, { flip: facing < 0, size: 1.3 }); break;
       case 'wallJump': this.effect('frostBurst', x - facing * 7, y + 6, { angle: spin, size: 0.45 }); break;
@@ -108,7 +117,7 @@ export class Cues {
         this.hitStop.trigger(FEEL.killStop);
         this.punch(-0.05, 520);
         camera.shake(360, 0.009);
-        camera.flash(160, 150, 210, 255, false);
+        this.flash(0x9ad4ff, 0.26, 240);
         break;
       case 'crush': this.puff(12, x, y); this.shards.explode(8, x, y); camera.shake(130, 0.005); break;
       case 'block':

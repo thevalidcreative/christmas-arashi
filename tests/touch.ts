@@ -12,12 +12,12 @@ await withPage(async (page) => {
   await page.eval(`await import('/tests/dev-tools.js'); await harness.wait(() => game.scene.isActive('Menu')); await harness.load(0); return true`);
   /** Where a control really is, in CSS pixels. */
   const at = async (name: string) => page.eval(`const { view } = await import('/src/core/view.ts'); const hud = game.scene.getScene('Hud'), box = game.canvas.getBoundingClientRect();
-    const c = ${name === 'pause' ? `{ x: view.w - 21, y: view.portrait ? 25 : 19 }` : `hud.touch.controls.find((k) => k.action === '${name}')`}; return { x: box.left + c.x / view.w * box.width, y: box.top + c.y / view.h * box.height, r: (c.radius ?? 15) / view.w * box.width }`);
+    const c = ${name === 'pause' ? `{ x: view.w - 21, y: view.portrait ? 25 : 21 }` : `hud.touch.controls.find((k) => k.action === '${name}')`}; return { x: box.left + c.x / view.w * box.width, y: box.top + c.y / view.h * box.height, r: (c.radius ?? 15) / view.w * box.width }`);
   const state = (frames = 1) => page.eval(`harness.step(${frames}); const c = harness.c, b = harness.b; return { x: b.center.x, vx: b.velocity.x, vy: b.velocity.y, ground: c.grounded, swing: c.swingId, ready: c.throwReady, held: game.scene.getScene('Hud').touch.controls.filter((k) => k.held).map((k) => k.action).join('+'), scenes: harness.active() }`);
-  const [left, right, jump, attack, star, pause] = await Promise.all(['left', 'right', 'jump', 'attack', 'throw', 'pause'].map(at));
+  const [left, right, jump, attack, star, dash, pause] = await Promise.all(['left', 'right', 'jump', 'attack', 'throw', 'dash', 'pause'].map(at));
   const f = (id: number, p: Finger | any): Finger => ({ id, x: p.x, y: p.y });
 
-  check('buttons are at least 44 pixels wide to a finger', [left, right, jump, attack, star].every((b) => b.r * 1.42 * 2 >= 44), [left.r, star.r]);
+  check('buttons are at least 44 pixels wide to a finger', [left, right, jump, attack, star].every((b) => b.r * 1.36 * 2 >= 44), [left.r, star.r]);
   await send(page, 'touchStart', [f(1, right)]);
   let s = await state(20);
   check('holding right runs', s.vx > 120 && s.held === 'right', s);
@@ -51,6 +51,14 @@ await withPage(async (page) => {
 
   await send(page, 'touchStart', [f(6, star)]); s = await state(3); await send(page, 'touchEnd', []);
   check('star button throws', s.ready < 0.2, s);
+
+  await send(page, 'touchStart', [f(11, left)]); await state(6);
+  await send(page, 'touchStart', [f(11, left), f(12, dash)]);
+  s = await state(3);
+  check('dashing while a direction is held', s.vx < -300, s);
+  await send(page, 'touchEnd', []); await state(40);
+  const apart = await page.eval(`const c = game.scene.getScene('Hud').touch.controls; let least = 9; for (const a of c) for (const b of c) if (a !== b) least = Math.min(least, Math.hypot(a.x - b.x, a.y - b.y) / (a.radius + b.radius)); return least`);
+  check('no two buttons overlap', apart >= 1, apart);
 
   await send(page, 'touchStart', [f(7, right)]); await state(5);
   await page.eval(`window.dispatchEvent(new Event('blur')); return 1`);

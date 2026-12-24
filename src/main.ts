@@ -17,6 +17,7 @@ import { LevelsScene } from './scenes/LevelsScene.ts';
 import { LoadingScene } from './scenes/LoadingScene.ts';
 import { MenuScene } from './scenes/MenuScene.ts';
 import { PauseScene } from './scenes/PauseScene.ts';
+import { SkillsScene } from './scenes/SkillsScene.ts';
 import { SettingsScene } from './scenes/SettingsScene.ts';
 import { UiEvent } from './ui/device.ts';
 
@@ -37,7 +38,7 @@ const game = new Phaser.Game({
   input: { activePointers: 4, windowEvents: true },
   physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 1000 }, fps: 60 } },
   // Later scenes draw on top of earlier ones.
-  scene: [BootScene, MenuScene, LevelsScene, CreditsScene, LoadingScene, GameScene, HudScene, PauseScene, SettingsScene, GameOverScene, CompleteScene, EndingScene],
+  scene: [BootScene, MenuScene, LevelsScene, SkillsScene, CreditsScene, LoadingScene, GameScene, HudScene, PauseScene, SettingsScene, GameOverScene, CompleteScene, EndingScene],
 });
 
 const refit = () => {

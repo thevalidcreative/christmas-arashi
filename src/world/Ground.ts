@@ -16,6 +16,8 @@ export class Ground {
     for (let i = 0; i < art.chunks; i++) {
       this.pieces.push(scene.add.image(i * GROUND_CHUNK, 0, groundKey(info.id, i)).setOrigin(0).setScale(1 / art.density).setDepth(DEPTH.ground));
     }
+    // Below the painted ground, for when the camera shakes.
+    scene.add.rectangle(-60, level.height * TILE - 1, level.width * TILE + 120, 90, 0x04060f).setOrigin(0).setDepth(DEPTH.ground);
     this.lights = art.lights.map(([x, y, tint, size], i) => ({
       phase: i * 1.7, base: size > 1.2 ? 0.5 : 0.6,
       image: scene.add.image(x, y, 'fx', 'glow').setBlendMode(Phaser.BlendModes.ADD).setTint(tint).setScale((size * 0.62) / FX_DENSITY * 1.5).setDepth(DEPTH.glow),

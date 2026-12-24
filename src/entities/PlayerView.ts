@@ -5,7 +5,7 @@ import { HeroMotion } from '../rig/hero.ts';
 import { Rig } from '../rig/Rig.ts';
 import type { Cues } from '../systems/Cues.ts';
 
-const GHOSTS = 5, GHOST_LIFE = 0.26;
+const GHOSTS = 5, GHOST_LIFE = 0.26, GHOST = { w: 84, h: 64, density: 2 };
 
 /** Draws the player. Reads the controller but never changes it or the physics body. */
 export class PlayerView {
@@ -13,7 +13,9 @@ export class PlayerView {
   private readonly motion = new HeroMotion();
   private readonly cues: Cues;
   /** After-images left behind by fast moves. */
-  private readonly ghosts: { rig: Rig; life: number }[];
+  private readonly ghosts: { picture: Phaser.GameObjects.RenderTexture; life: number }[];
+  /** A hidden double that is stamped into the after-images, so each is one clean silhouette. */
+  private readonly stencil: Rig;
   private nextGhost = 0;
   private ghostWait = 0;
   private stretchX = 1;
@@ -25,7 +27,12 @@ export class PlayerView {
 
   constructor(scene: Phaser.Scene, cues: Cues) {
     this.cues = cues;
-    this.ghosts = Array.from({ length: GHOSTS }, () => { const rig = new Rig(scene, 'ninja', DEPTH.player - 1, { cloth: false }); rig.paint(0x7cc4ff, true); rig.show(false); return { rig, life: 0 }; });
+    this.stencil = new Rig(scene, 'ninja', DEPTH.player - 1, { cloth: false });
+    this.stencil.paint(0x6cb8ff, true);
+    this.stencil.root.removeFromDisplayList();
+    this.ghosts = Array.from({ length: GHOSTS }, () => ({
+      life: 0, picture: scene.add.renderTexture(0, 0, GHOST.w * GHOST.density, GHOST.h * GHOST.density).setScale(1 / GHOST.density).setDepth(DEPTH.player - 1).setVisible(false),
+    }));
     this.rig = new Rig(scene, 'ninja', DEPTH.player);
   }
 
@@ -76,16 +83,18 @@ export class PlayerView {
     for (const ghost of this.ghosts) {
       if (ghost.life <= 0) continue;
       ghost.life -= dt;
-      ghost.rig.fade(Math.max(0, ghost.life / GHOST_LIFE) * 0.42);
-      if (ghost.life <= 0) ghost.rig.show(false);
+      ghost.picture.setAlpha(Math.max(0, ghost.life / GHOST_LIFE) * 0.55).setVisible(ghost.life > 0);
     }
     this.ghostWait -= dt;
     if (!active || this.ghostWait > 0) return;
     this.ghostWait = strong ? 0.028 : 0.07;
     const ghost = this.ghosts[this.nextGhost];
     this.nextGhost = (this.nextGhost + 1) % GHOSTS;
-    ghost.rig.show(true);
-    ghost.rig.copy(this.rig);
+    const { root } = this.stencil, { density } = GHOST;
+    this.stencil.copy(this.rig);
+    ghost.picture.setPosition(root.x, root.y - 16).setVisible(true).clear();
+    root.setScale(root.scaleX * density, root.scaleY * density);
+    ghost.picture.draw(root, (GHOST.w / 2) * density, (GHOST.h / 2 + 16) * density);
     ghost.life = GHOST_LIFE * (strong ? 1 : 0.6);
   }
 

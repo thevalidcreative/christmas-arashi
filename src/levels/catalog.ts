@@ -34,13 +34,16 @@ export const LEVELS: LevelInfo[] = [
       { x: 23, y: 6, keys: 'Space to jump.  Again in the air to leap higher', touch: 'Tap jump.  Tap again in the air to leap higher' },
       { x: 37, y: 6, keys: 'J to strike    K to throw a star', touch: 'Strike with the sword, or throw a star' },
       same(54, 5, 'Lit trees save your place and heal you'),
-      same(83, 5, 'Break crates to find hidden gifts'),
+      same(80, 5, 'Break crates to find hidden gifts'),
+      { x: 100, y: 5, keys: 'L to dash through danger', touch: 'Dash through danger' },
+      { x: 128, y: 5, keys: 'A red mark shows who is in reach. L for a Speed Kill', touch: 'A red mark shows who is in reach. Dash for a Speed Kill' },
+      { x: 166, y: 9, keys: 'Fall against a wall to cling. Space to kick off, side to side', touch: 'Fall against a wall to cling. Jump to kick off, side to side' },
     ],
   },
   {
     id: '02-snowfall', name: 'The Snowfall Forest', story: 'Archers watch from the ridges. Keep moving.',
     scenery: 'snowfall', music: 'village', ambience: 'wind', weather: { snow: 1.5, fog: 0.8, fogTint: 0xd0e0ff }, raft: 'raftWood',
-    hints: [same(107, 6, 'Rafts carry you across')],
+    hints: [same(20, 5, 'Strike from behind, unseen, and one blow is enough'), same(107, 6, 'Rafts carry you across'), same(216, 4, 'Press into the wall and jump again to climb')],
   },
   {
     id: '03-river', name: 'The Frozen River', story: 'The ice is thin, and it does not forgive a late turn.',

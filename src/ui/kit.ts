@@ -19,7 +19,7 @@ export const flourish = (scene: Phaser.Scene, x: number, y: number, size = 1) =>
 
 /** A framed panel that stretches without distorting its corners. */
 export function panel(scene: Phaser.Scene, x: number, y: number, w: number, h: number, texture: 'panel' | 'card' | 'button' | 'buttonHot' = 'panel') {
-  return scene.add.nineslice(x, y, texture, undefined, w / ONE, h / ONE, 39, 39, 39, 39).setScale(ONE);
+  return scene.add.nineslice(x, y, texture, undefined, w / ONE, h / ONE, 30, 30, 30, 30).setScale(ONE);
 }
 
 export function shade(scene: Phaser.Scene, alpha: number) {
@@ -112,6 +112,42 @@ export class Button implements Item {
   get x() { return this.root.x; }
   get y() { return this.root.y; }
   setFocus(on: boolean) { this.scene.tweens.add({ targets: this.glow, alpha: on ? 0.75 : 0, duration: 120 }); }
+  press() { audioOf(this.scene).play('uiSelect'); this.action(); }
+}
+
+/** A line of a menu: plain words, with a brushstroke behind the chosen one. */
+export class MenuLine implements Item {
+  readonly root: Phaser.GameObjects.Container;
+  private readonly brush: Phaser.GameObjects.Image;
+  private readonly inside: Phaser.GameObjects.Container;
+  private readonly words: Phaser.GameObjects.Text;
+  private readonly scene: Phaser.Scene;
+  private readonly action: () => void;
+  private readonly wide: number;
+
+  constructor(scene: Phaser.Scene, focus: Focus, x: number, y: number, label: string, symbol: string, action: () => void, { w = 190, h = 34, size = 18, first = false } = {}) {
+    this.scene = scene;
+    this.action = action;
+    this.wide = w / 230 * ONE;
+    this.brush = scene.add.image(-10, 0, 'ui', 'stroke').setOrigin(0, 0.5).setScale(0, (h * 1.12) / 40 * ONE);
+    this.words = text(scene, 30, 0, label, { size, align: 'left', title: true });
+    const hit = scene.add.zone(w / 2 - 6, 0, w + 12, h).setInteractive({ useHandCursor: true });
+    this.inside = scene.add.container(0, 0, [icon(scene, 15, 0, symbol, size / 34), this.words]);
+    this.root = scene.add.container(x, y, [this.brush, this.inside, hit]);
+    hit.on('pointerover', (p: Phaser.Input.Pointer) => { if (!p.wasTouch) focus.hover(this); });
+    hit.on('pointerdown', () => { focus.hover(this); this.inside.setScale(0.96); });
+    hit.on('pointerout', () => this.inside.setScale(1));
+    hit.on('pointerup', () => { this.inside.setScale(1); this.press(); });
+    focus.add(this, first);
+  }
+
+  get x() { return this.root.x; }
+  get y() { return this.root.y; }
+  setFocus(on: boolean) {
+    this.words.setColor(on ? '#fff6e2' : '#c3cfe8');
+    this.scene.tweens.add({ targets: this.brush, scaleX: on ? this.wide : 0, duration: on ? 210 : 120, ease: 'Cubic.out' });
+    this.scene.tweens.add({ targets: this.inside, x: on ? 7 : 0, duration: 160, ease: 'Cubic.out' });
+  }
   press() { audioOf(this.scene).play('uiSelect'); this.action(); }
 }
 

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { DEPTH } from '../config/art.ts';
 import { ENEMIES } from '../config/enemies.ts';
 import { FEEL, PLAYER_TUNING } from '../config/tuning.ts';
 import { CameraRig } from '../systems/CameraRig.ts';
@@ -62,6 +63,8 @@ export class GameScene extends Phaser.Scene {
   private darkness!: Darkness;
   private readonly around: Surroundings = { grip: 1, wind: 0, carried: false, prey: null };
   private clock = 0;
+  /** Advice that fades in as the player comes near. */
+  private hints: Phaser.GameObjects.Container[] = [];
 
   constructor() { super('Game'); }
 
@@ -73,6 +76,7 @@ export class GameScene extends Phaser.Scene {
     const audio = audioOf(this);
     this.finished = false;
     this.clock = 0;
+    this.hints = [];
     this.stats = new RunStats(level.all('gift').length + level.all('crate').length);
 
     this.scenery = new Scenery(this, info.scenery);
@@ -204,6 +208,7 @@ export class GameScene extends Phaser.Scene {
     this.ground.update(delta, scrollX, scrollX + w);
     for (const gift of this.gifts) gift.update(this.clock, scrollX, scrollX + w);
     this.darkness.update(this.player.body.center.x, this.player.body.center.y);
+    for (const hint of this.hints) hint.alpha += (Phaser.Math.Clamp(1.6 - Math.abs(hint.x - this.player.body.center.x) / 130, 0, 1) - hint.alpha) * Math.min(1, delta / 160);
     this.powers.draw(delta);
     const { controller } = this.player;
     this.registry.set('throwReady', controller.throwReady);
@@ -279,11 +284,14 @@ export class GameScene extends Phaser.Scene {
   }
 
   private addHint(x: number, y: number, words: string) {
-    text(this, x, y, words, { size: 10.5, colour: COLOUR.snow, wrap: 150 }).setDepth(2).setAlpha(0.92);
+    const label = text(this, 0, 0, words, { size: 10.5, colour: COLOUR.snow, wrap: 150 }), w = label.width + 18, h = label.height + 8;
+    const plate = this.add.graphics().fillStyle(0x070c1e, 0.72).fillRoundedRect(-w / 2, -h / 2, w, h, 5).lineStyle(0.8, 0xf3d08a, 0.5).strokeRoundedRect(-w / 2, -h / 2, w, h, 5);
+    this.hints.push(this.add.container(x, y, [plate, label]).setDepth(DEPTH.hint + 1).setAlpha(0));
   }
 
   /** Share what the HUD needs, without it knowing about gameplay objects. */
   private publish() {
+    this.registry.set('maxHealth', this.player.controller.health.max);
     this.registry.set('health', this.player.controller.health.current);
     this.registry.set('gifts', this.stats.gifts);
     this.registry.set('totalGifts', this.stats.totalGifts);

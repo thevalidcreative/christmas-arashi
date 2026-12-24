@@ -22,21 +22,18 @@ class Card implements Item {
     this.action = action;
     this.open = index < data.unlocked;
     this.frame = panel(scene, 0, 0, w, h, 'card');
-    const picture = scene.add.image(0, -h / 2 + 3, cardKey(info.id)).setOrigin(0.5, 0), pictureH = h * 0.62;
-    const zoom = Math.max((w - 6) / picture.width, pictureH / picture.height);
-    const cropW = (w - 6) / zoom, cropH = pictureH / zoom;
-    picture.setScale(zoom).setCrop((picture.width - cropW) / 2, (picture.height - cropH) * 0.6, cropW, cropH).setY(-h / 2 + 3 - (picture.height - cropH) * 0.6 * zoom);
-    const parts: Phaser.GameObjects.GameObject[] = [this.frame, picture];
-    const name = text(scene, 0, h * 0.235, info.name.replace(/^The /, ''), { size: Math.min(11, w / 8.6), colour: this.open ? COLOUR.snow : '#7383a8' });
-    parts.push(name);
+    const picture = scene.add.image(0, 0, cardKey(info.id)), zoom = Math.max((w - 7) / picture.width, (h - 7) / picture.height), cropW = (w - 7) / zoom, cropH = (h - 7) / zoom;
+    picture.setScale(zoom).setCrop((picture.width - cropW) / 2, (picture.height - cropH) / 2, cropW, cropH);
+    const foot = scene.add.graphics();
+    foot.fillGradientStyle(0x050918, 0x050918, 0x050918, 0x050918, 0, 0, 0.96, 0.96).fillRect(-w / 2 + 3.5, -h * 0.12, w - 7, h * 0.4).fillStyle(0x050918, 0.96).fillRect(-w / 2 + 3.5, h * 0.279, w - 7, h * 0.221 - 3.5);
+    const parts: Phaser.GameObjects.GameObject[] = [this.frame, picture, foot];
+    parts.push(text(scene, -w / 2 + 9, h * 0.2, info.name.replace(/^The /, ''), { size: Math.min(11.5, w / 8.4), align: 'left', colour: this.open ? COLOUR.snow : '#7383a8' }));
     if (this.open) {
-      parts.push(...stars(scene, -w * 0.2, h * 0.39, record?.stars ?? 0, 0.42));
-      parts.push(record ? text(scene, w / 2 - 6, h * 0.39, `${record.gifts}/${record.totalGifts}`, { size: 9.5, align: 'right', colour: COLOUR.gold })
-        : text(scene, w / 2 - 6, h * 0.39, 'New', { size: 9.5, align: 'right', colour: COLOUR.red }));
-      if (record) parts.push(icon(scene, w / 2 - 10, -h / 2 + 11, 'check', 0.42));
+      parts.push(...stars(scene, -w / 2 + 20, h * 0.36, record?.stars ?? 0, 0.44));
+      parts.push(text(scene, w / 2 - 8, h * 0.36, record ? `${record.gifts} / ${record.totalGifts}` : 'New', { size: 9.5, align: 'right', colour: record ? COLOUR.gold : COLOUR.red }));
     } else {
-      picture.setTint(0x3a4668).setAlpha(0.6);
-      parts.push(scene.add.rectangle(0, -h / 2 + 3 + pictureH / 2, w - 6, pictureH, 0x070c1c, 0.45), icon(scene, 0, -h / 2 + 3 + pictureH / 2, 'lock', 0.72), text(scene, 0, h * 0.39, 'Locked', { size: 9.5, colour: '#7383a8' }));
+      picture.setTint(0x2c3654);
+      parts.push(icon(scene, 0, -h * 0.12, 'lock', 0.62), text(scene, -w / 2 + 9, h * 0.36, 'Locked', { size: 9.5, align: 'left', colour: '#7383a8' }));
     }
     const badge = scene.add.image(-w / 2 + 11, -h / 2 + 11, 'ui', current ? 'ring-held' : 'ring-idle').setScale(0.1);
     parts.push(badge, text(scene, -w / 2 + 11, -h / 2 + 11, `${index + 1}`, { size: 10.5, colour: '#ffffff' }));
@@ -53,7 +50,7 @@ class Card implements Item {
 
   get x() { return this.root.x; }
   get y() { return this.root.y; }
-  setFocus(on: boolean) { this.frame.setTint(on ? 0xffd58a : 0xffffff); }
+  setFocus(on: boolean) { this.frame.setTint(on ? 0xffd58a : 0xffffff); this.scene.tweens.add({ targets: this.root, scale: on ? 1.045 : 1, duration: 130, ease: 'Cubic.out' }); if (on) this.root.parentContainer ?? this.scene.children.bringToTop(this.root); }
   press() {
     if (this.open) { audioOf(this.scene).play('uiSelect'); this.action(); return; }
     audioOf(this.scene).play('block', 0.5);

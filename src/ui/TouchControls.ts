@@ -2,15 +2,19 @@ import Phaser from 'phaser';
 import { saves } from '../core/save.ts';
 import { view } from '../core/view.ts';
 import type { Action } from '../systems/PlayerInput.ts';
+import { Cooldown } from './Cooldown.ts';
 import { UiEvent, vibrate } from './device.ts';
 
-interface Control { action: Action; icon: string; radius: number; x: number; y: number; ring: Phaser.GameObjects.Image; symbol: Phaser.GameObjects.Image; held: boolean }
+interface Control { action: Action; icon: string; radius: number; wait: Cooldown | null; x: number; y: number; ring: Phaser.GameObjects.Image; symbol: Phaser.GameObjects.Image; held: boolean }
 
-const LAYOUT: [action: Action, icon: string, radiusCss: number][] = [
-  ['left', 'left', 33], ['right', 'right', 33], ['jump', 'jump', 39], ['attack', 'sword', 33], ['throw', 'star', 25],
+const LAYOUT: [action: Action, icon: string, radiusCss: number, tint: number][] = [
+  ['left', 'left', 34, 0xffffff], ['right', 'right', 34, 0xffffff], ['jump', 'jump', 40, 0xffffff], ['attack', 'sword', 35, 0xffb4a4], ['dash', 'dash', 30, 0x9fdcff],
+  ['throw', 'star', 25, 0xffe2a6], ['cloak', 'cloak', 23, 0xc2d4ff], ['storm', 'storm', 23, 0xa8ecff],
 ];
 /** Fingers are imprecise: a touch counts this much outside the drawn circle. */
-const REACH = 1.42;
+const REACH = 1.36;
+
+const WAITS: Action[] = ['throw', 'dash', 'cloak', 'storm'];
 
 /**
  * On-screen buttons, driven by browser pointer events so every finger is tracked by its own
@@ -20,15 +24,16 @@ export class TouchControls {
   private readonly controls: Control[];
   private readonly fingers = new Map<number, Action | null>();
   private readonly scene: Phaser.Scene;
-  private readonly cooldown: Phaser.GameObjects.Graphics;
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
-    this.controls = LAYOUT.map(([action, icon]) => ({
-      action, icon, radius: 0, x: 0, y: 0, held: false,
-      ring: scene.add.image(0, 0, 'ui', 'ring-idle'), symbol: scene.add.image(0, 0, 'ui', `icon-${icon}`).setAlpha(0.88),
+    // Skills not learned yet have no button.
+    const { skills } = saves().data, known = LAYOUT.filter(([action]) => (action !== 'cloak' && action !== 'storm') || skills.includes(action));
+    this.controls = known.map(([action, icon, , tint]) => ({
+      action, icon, radius: 0, x: 0, y: 0, held: false, wait: null,
+      ring: scene.add.image(0, 0, 'ui', 'ring-idle').setTint(tint), symbol: scene.add.image(0, 0, 'ui', `icon-${icon}`).setAlpha(0.88),
     }));
-    this.cooldown = scene.add.graphics();
+    for (const c of this.controls) if (WAITS.includes(c.action)) c.wait = new Cooldown(scene);
     this.layout();
     const { canvas } = scene.game;
     const down = (e: PointerEvent) => { if (e.pointerType !== 'mouse' || e.button === 0) this.touch(e, true); };
@@ -54,29 +59,32 @@ export class TouchControls {
   /** Sizes follow the real size of the screen, so buttons suit thumbs on any phone. */
   layout() {
     const { w, h, perCss, portrait } = view, size = saves().data.settings.buttonSize;
-    const fit = Math.min(1, (h / perCss) / 330, (w / perCss) / (portrait ? 330 : 560)) * size * perCss;
+    const fit = Math.min(1, (h / perCss) / 330, (w / perCss) / (portrait ? 372 : 600)) * size * perCss;
     const gap = 13 * fit, floor = h - (portrait ? h * 0.07 : 14 * fit);
     const place = (action: Action, x: number, y: number) => {
-      const c = this.controls.find((k) => k.action === action)!;
+      const c = this.controls.find((k) => k.action === action);
+      if (!c) return;
       c.radius = LAYOUT.find((l) => l[0] === action)![2] * fit;
       c.x = x; c.y = y;
       c.ring.setPosition(x, y).setScale(c.radius / 32 / 3);
       c.symbol.setPosition(x, y).setScale(c.radius / 32 / 3 * 1.12);
     };
-    const side = 33 * fit, jump = 39 * fit, star = 25 * fit;
+    const side = 34 * fit, jump = 40 * fit, jx = w - gap - jump, jy = floor - jump;
     place('left', gap + side, floor - side);
     place('right', gap * 1.9 + side * 3, floor - side);
-    place('jump', w - gap - jump, floor - jump);
-    place('attack', w - gap * 1.8 - jump * 2 - side, floor - side * 0.95);
-    place('throw', w - gap * 1.5 - jump * 1.9 - star * 0.3, floor - side * 2 - star * 1.25);
+    // Everything for the right thumb lies on arcs around the jump button.
+    place('jump', jx, jy);
+    const arc = (action: Action, degrees: number, reach: number) => place(action, jx - Math.cos(degrees * Math.PI / 180) * reach * fit, jy - Math.sin(degrees * Math.PI / 180) * reach * fit);
+    arc('attack', -4, 86);
+    arc('dash', 50, 84);
+    arc('throw', 98, 80);
+    arc('cloak', 27, 137);
+    arc('storm', 66, 144);
   }
 
-  /** Fill the star button as the next star becomes ready, 0 to 1. */
-  showCooldown(ready: number) {
-    this.cooldown.clear();
-    const c = this.controls[4];
-    c.symbol.setAlpha(ready >= 1 ? 0.88 : 0.35);
-    if (ready < 1) this.cooldown.lineStyle(1.6, 0xf3d08a, 0.9).beginPath().arc(c.x, c.y, c.radius * 0.93, -Math.PI / 2, -Math.PI / 2 + ready * Math.PI * 2).strokePath();
+  /** Show how soon each skill can be used again, 0 to 1. */
+  showWaits(ready: (action: Action) => number) {
+    for (const c of this.controls) if (c.wait) { const r = ready(c.action); c.wait.draw(r, c.x, c.y, c.radius); c.symbol.setAlpha(r >= 1 ? 0.92 : 0.5); }
   }
 
   private touch(e: PointerEvent, isNew: boolean) {

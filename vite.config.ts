@@ -23,7 +23,7 @@ export default defineConfig({
       workbox: {
         // The shell and everything the menus and first level need. Later levels are stored as they are played.
         globPatterns: [
-          '**/*.{js,css,html,woff2}', 'favicon.png', 'icons/icon-192.png', 'assets/{ui,fx}/**/*', 'assets/chars/{player,guard,snowman}.*', 'assets/scenery/village_*',
+          '**/*.{js,css,html,woff2}', 'favicon.png', 'icons/icon-192.png', 'assets/{ui,fx}/**/*', 'assets/chars/{cast,snowman}.*', 'assets/scenery/village_*',
           'assets/levels/01-village/*', 'assets/audio/!(music-frost|music-dark|music-boss|music-ending|amb-cave|amb-fire).mp3',
         ],
         maximumFileSizeToCacheInBytes: 3_000_000,

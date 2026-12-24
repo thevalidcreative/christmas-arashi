@@ -111,25 +111,23 @@ def dart():
 
 
 def checkpoint(lit):
-    """A shrine pine: dark until touched, then hung with warm lights."""
-    c = Canvas(52, 76, D); r = np.random.default_rng(4); g = ((22, 46, 44), (120, 190, 180)) if lit else ((24, 32, 48), (120, 146, 190))
-    c.part(lambda q: q.limb((26, 74), (26, 40), 2.2, 1), (44, 32, 34), (150, 130, 130), grain=.15)
-    for t in range(9):
-        y, half = 16 + t * 5.7, 4 + t * 2.3
+    """A shrine fir: asleep and blue until touched, then hung with warm lights."""
+    c = Canvas(58, 80, D, 3); r = np.random.default_rng(4); m, h = 29, 66; g, rim = ((20, 52, 46), (130, 206, 190)) if lit else ((22, 34, 54), (122, 152, 204)); bulbs = []
+    c.part(lambda q: q.limb((m, 78), (m, 30), 2.2, .9), (44, 32, 34), (150, 130, 130), grain=.12)
+    for i in range(11):
+        t = i / 10; y = 15 + t * 54; half = 3.4 + 20 * t ** .85; boughs, snow = [], []; k = r.uniform(.8, 1.15)
         for s in (-1, 1):
-            n = 4 + t // 2
-            for i in range(n):
-                x = s * half * (i + 1) / n; root = (26 + x * .25, y - 4); tip = (26 + x, y + 2.6 + r.uniform(-1, 1.4) + i * .5)
-                c.part(lambda q: q.path([root, ((root[0] + tip[0]) / 2, (root[1] + tip[1]) / 2 - .5), tip], [2.1, 1.9, .25]), g[0], g[1], rim_w=.35, rim_a=.45, grain=.15)
-        for s in (-1, 1):
-            x = s * half * r.uniform(.55, .9); c.part(lambda q: q.path([(26 + x - 3, y + .8), (26 + x, y), (26 + x + 2.8, y + 1.4)], [.4, 1.3, .3]), (164, 184, 220) if lit else (112, 130, 170), (255, 255, 255), rim_w=.4)
+            for j in range(2):
+                reach = half * (1 - j * .34) * r.uniform(.9, 1.08); dy = 3.2 + 3 * t - j; under = []
+                for n in range(4): u = 1 - (n + .5) / 4; under += [(m + s * reach * (u + .05), y + dy * u ** 1.3 + 1), (m + s * reach * (u - .04), y + dy * u ** 1.3 + r.uniform(2.2, 3.6))]
+                boughs.append([(m, y - 3.4), (m + s * reach * .55, y + dy * .3 - 1), (m + s * reach, y + dy), *under, (m, y + 2.4)])
+            a = r.uniform(.3, .6); snow.append([(m + s * half * u, y + 4.4 * u ** 1.5 - .5) for u in (a, a + .2, min(1, a + .42))]); bulbs += [(m + s * half * r.uniform(.2, .95), y + r.uniform(2, 5)) for _ in range(2)]
+        c.part(lambda q: [q.poly(*b) for b in boughs], [int(v * k) for v in g], rim, rim_w=.4, rim_a=.5, body=.6, grain=.1); c.part(lambda q: [q.path(b, [.4, 1.15, .3]) for b in snow], (190, 206, 236) if lit else (128, 148, 192), (255, 255, 255), rim_w=.4, body=.8)
     if lit:
-        for i in range(26):
-            y = r.uniform(20, 68); x = 26 + r.uniform(-1, 1) * (y - 12) * .36; col = ((255, 206, 110), (255, 120, 92), (255, 228, 160))[i % 3]
-            c.flat(lambda q: q.dot((x, y), 1.9), col, .6, soft=1.1); c.flat(lambda q: q.dot((x, y), .62), (255, 248, 222))
-        c.flat(lambda q: q.dot((26, 9), 6), (255, 206, 110), .6, soft=2)
-    c.part(lambda q: q.poly(*[step((26, 9.4), 5.4 if i % 2 == 0 else 2.2, 180 + i * 36) for i in range(10)]), (238, 178, 76) if lit else (62, 70, 98), (255, 250, 214) if lit else (150, 166, 200), rim_w=.5)
-    c.part(lambda q: q.curve([(12, 76), (15, 72.6), (22, 71.4), (30, 71.2), (38, 72.8), (41, 76)]), (150, 172, 212), (255, 255, 255)); return c.done()
+        for i, b in enumerate(bulbs): col = ((255, 206, 110), (255, 112, 86), (255, 232, 170), (130, 220, 255))[i % 4]; c.flat(lambda q: q.dot(b, 1.9), col, .6, soft=1.1); c.flat(lambda q: q.dot(b, .62), (255, 250, 228))
+        c.flat(lambda q: q.dot((m, 9.6), 7), (255, 206, 110), .6, soft=2.2)
+    c.part(lambda q: q.poly(*[step((m, 9.6), 6.2 if i % 2 == 0 else 2.5, 180 + i * 36) for i in range(10)]), (246, 184, 78) if lit else (66, 78, 112), (255, 250, 214) if lit else (170, 190, 230), rim_w=.5, body=.8)
+    c.part(lambda q: q.curve([(12, 80), (16, 76.4), (24, 74.8), (34, 74.6), (42, 76.6), (46, 80)]), (156, 178, 218), (255, 255, 255), rim_w=.6, body=.8); return c.done()
 
 
 def sack():

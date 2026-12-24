@@ -13,7 +13,7 @@ export function playLevel(scene: Phaser.Scene, index: number) {
   scene.scene.start('Loading', { index: Math.min(index, LEVELS.length - 1) });
 }
 
-export function openMenu(scene: Phaser.Scene, key: 'Menu' | 'Levels') {
+export function openMenu(scene: Phaser.Scene, key: 'Menu' | 'Levels' | 'Skills') {
   stopPlay(scene);
   audioOf(scene).playAmbience(null);
   scene.scene.start(key);
