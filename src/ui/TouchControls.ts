@@ -89,8 +89,11 @@ export class TouchControls {
     }
     if (isNew && !best) return; // A tap elsewhere is not ours.
     if (isNew && this.scene.scene.isActive()) vibrate(9);
+    const again = isNew && best?.held;
     this.fingers.set(e.pointerId, best?.action ?? null);
     this.refresh();
+    // Two thumbs drumming on one button: every tap counts, even while the other is still down.
+    if (again && this.scene.scene.isActive()) this.scene.game.events.emit(UiEvent.PRESS, best!.action);
   }
 
   private refresh() {
