@@ -10,10 +10,11 @@ export const view = {
   /** Units per CSS pixel, for sizing things to fingers. */
   perCss: 0.7,
   /** The part of the screen that shows the level. */
-  world: { x: 0, y: 0, w: 480, h: 270 },
+  world: { x: 0, y: 0, w: 480, h: 270, zoom: 1 },
 };
 
 export const VIEW_CHANGED = 'view-changed';
+const CLOSE = 1.16;
 const MAX_SCALE: Record<Quality, number> = { auto: 3, high: 3.5, low: 1.5 };
 
 /** Fit the view to the element that holds the game. Returns true if anything changed. */
@@ -25,11 +26,12 @@ export function measure(cssW: number, cssH: number, quality: Quality, slowdown =
     view.w = 330;
     view.h = Math.round(Phaser.Math.Clamp((330 * height) / width, 360, 760));
     const top = Math.round(view.h * 0.1), h = Math.min(300, Math.round(view.h * 0.56));
-    view.world = { x: 0, y: top, w: view.w, h };
+    view.world = { x: 0, y: top, w: view.w, h, zoom: 1 };
   } else {
     view.h = 270;
     view.w = Math.round(Phaser.Math.Clamp((270 * width) / height, 340, 640));
-    view.world = { x: 0, y: 0, w: view.w, h: view.h };
+    // The level is drawn a little closer than the interface, so the fighters stand large on a small screen.
+    view.world = { x: 0, y: 0, w: view.w / CLOSE, h: view.h / CLOSE, zoom: CLOSE };
   }
   view.perCss = view.h / height;
   const wanted = (height * Math.min(3, window.devicePixelRatio || 1)) / view.h;

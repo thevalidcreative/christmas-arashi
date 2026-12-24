@@ -41,6 +41,15 @@ export const PLAYER_TUNING = {
     /** Hitbox relative to the centre of the body, facing right. */
     hitbox: { offsetX: 4, offsetY: -20, width: 32, height: 34 },
   },
+  /** Pressing into a wall while falling slows the fall; a jump from there kicks away from it. */
+  wall: { slideSpeed: 58, coyoteTime: 0.11, jumpX: 185, jumpY: 338, lockTime: 0.15 },
+  /** A burst of speed through danger. */
+  dash: { speed: 430, time: 0.17, cooldown: 1.0, quickCooldown: 0.6, exitSpeed: 170 },
+  /** The same button near an enemy: cross to it and cut it down. */
+  speedKill: { range: 118, height: 58, speed: 760, past: 20, cooldown: 1.9, quickCooldown: 1.2, damage: 4, pose: 0.26 },
+  /** Learned skills. */
+  cloak: { time: 4, cooldown: 14 },
+  storm: { radius: 128, damage: 2, freeze: 2.2, cooldown: 16, pose: 0.42 },
   /** Throwing stars: the secondary attack. */
   throwing: { cooldown: 1.1, pose: 0.24, speed: 330, life: 0.75, damage: 1 },
   /** Fraction of normal acceleration and braking on ice. */
@@ -62,5 +71,6 @@ export const PLAYER_BODY = { width: 12, height: 26 } as const;
 export const FEEL = {
   hitStop: 0.055,
   hurtStop: 0.09,
+  killStop: 0.1,
   respawnDelay: 1.3,
 } as const;

@@ -1,6 +1,6 @@
 import type { EnemyTuning } from '../config/enemies.ts';
 
-export type EnemyState = 'patrol' | 'notice' | 'chase' | 'windup' | 'strike' | 'recover' | 'hurt' | 'dead';
+export type EnemyState = 'patrol' | 'notice' | 'chase' | 'windup' | 'strike' | 'recover' | 'hurt' | 'frozen' | 'dead';
 export type EnemyEvent = 'notice' | 'windup' | 'strike' | 'hurt' | 'died';
 
 export interface EnemySense {
@@ -13,6 +13,9 @@ export interface EnemySense {
   /** Is there floor, and no wall, one stride to each side? */
   canWalk: { left: boolean; right: boolean };
 }
+
+/** A blow from behind on an enemy that has seen nothing. */
+export const SILENT_DAMAGE = 9;
 
 /** Decisions for every enemy that walks, independent of Phaser. Only their tuning differs. */
 export class EnemyController {
@@ -41,7 +44,7 @@ export class EnemyController {
   /** Advance one fixed step; returns the horizontal speed to use. */
   step(dt: number, s: EnemySense): number {
     this.timer = Math.max(0, this.timer - dt);
-    if (this.push !== 0) {
+    if (this.push !== 0 && this.state !== 'frozen') {
       const vx = this.push;
       this.push = 0;
       return vx;
@@ -72,10 +75,19 @@ export class EnemyController {
       case 'hurt':
         if (this.timer === 0) this.enter('chase', 0);
         return this.slide(s, dt);
+      case 'frozen':
+        if (this.timer === 0) this.enter('chase', 0);
+        return 0;
       case 'dead':
         return this.slide(s, dt);
     }
   }
+
+  /** Has not noticed the player: a blow now is fatal unless a shield is in the way. */
+  get isUnaware() { return this.state === 'patrol'; }
+
+  /** Encased in ice for a while. */
+  freeze(seconds: number) { if (!this.isDead) { this.push = 0; this.enter('frozen', seconds); } }
 
   /** On guard: a shield bearer that is not swinging, recovering or reeling. */
   get isGuarding() {
@@ -90,12 +102,14 @@ export class EnemyController {
       if (this.state === 'patrol') this.enter('chase', 0);
       return 'blocked';
     }
-    this.health = Math.max(0, this.health - damage);
+    if (this.isUnaware && direction === this.facing) damage = Math.max(damage, SILENT_DAMAGE);
+    const wasFrozen = this.state === 'frozen';
+    this.health = Math.max(0, this.health - damage * (wasFrozen ? 2 : 1));
     if (this.health === 0) {
       this.facing = direction > 0 ? -1 : 1;
       this.push = direction * this.t.knockback;
       this.enter('dead', 0, 'died');
-    } else if (this.t.steady) {
+    } else if (this.t.steady || wasFrozen) {
       this.events.push('hurt');
       if (this.state === 'patrol' || this.state === 'notice') this.enter('chase', 0);
     } else {

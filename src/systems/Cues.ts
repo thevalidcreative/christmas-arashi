@@ -1,12 +1,14 @@
 import Phaser from 'phaser';
 import { DEPTH, FX_DENSITY, type EffectName } from '../config/art.ts';
 import { FEEL } from '../config/tuning.ts';
+import { view } from '../core/view.ts';
 import { HitStop } from './HitStop.ts';
 
 /** Everything that happens in the world worth seeing or hearing. */
 export type Cue =
   | 'jump' | 'doubleJump' | 'land' | 'slash' | 'hit' | 'enemyDown' | 'notice' | 'enemySwing' | 'throw' | 'snowburst' | 'hurt' | 'died'
-  | 'gift' | 'checkpoint' | 'crack' | 'shatter' | 'victory' | 'block' | 'star' | 'crate' | 'vent' | 'gust' | 'wisp' | 'roar' | 'slam' | 'crash';
+  | 'gift' | 'checkpoint' | 'crack' | 'shatter' | 'victory' | 'block' | 'star' | 'crate' | 'vent' | 'gust' | 'wisp' | 'roar' | 'slam' | 'crash'
+  | 'dash' | 'wallGrab' | 'wallJump' | 'execute' | 'silent' | 'cloak' | 'storm' | 'crush';
 
 type Emitter = Phaser.GameObjects.Particles.ParticleEmitter;
 const POOL = 14;
@@ -58,6 +60,16 @@ export class Cues {
     }).setDepth(DEPTH.player - 1);
   }
 
+  /** Sparks from a blade on its rail. */
+  grind(x: number, y: number) { this.sparks.explode(1, x, y); }
+
+  /** A quick push of the camera towards the action. */
+  private punch(amount: number, ms: number) {
+    const { cameras: { main }, tweens } = this.scene, base = view.world.zoom * view.scale;
+    tweens.killTweensOf(main);
+    tweens.add({ targets: main, zoom: { from: base * (1 + amount), to: base }, duration: ms, ease: 'Quad.out' });
+  }
+
   /** Snow kicked up from the ground. */
   puff(count: number, x: number, y: number) { this.dust.explode(count, x, y); }
 
@@ -76,6 +88,29 @@ export class Cues {
         this.hitStop.trigger(FEEL.hitStop);
         camera.shake(70, 0.0035);
         break;
+      case 'silent': case 'execute':
+        this.effect('streakCut', x, y, { flip: facing < 0, size: 1.5, angle: facing * -9 });
+        this.effect('burst', x, y, { angle: spin, size: 1.1 });
+        this.sparks.explode(26, x, y);
+        this.embers.explode(8, x, y);
+        this.hitStop.trigger(FEEL.killStop);
+        this.punch(0.07, 330);
+        camera.shake(130, 0.006);
+        camera.flash(90, 200, 225, 255, false);
+        break;
+      case 'dash': this.effect('dashLine', x - facing * 14, y, { flip: facing < 0, size: 1.3 }); break;
+      case 'wallJump': this.effect('frostBurst', x - facing * 7, y + 6, { angle: spin, size: 0.45 }); break;
+      case 'cloak': this.effect('nova', x, y, { size: 0.6 }); this.puff(14, x, y + 10); break;
+      case 'storm':
+        this.effect('nova', x, y, { size: 1.95 });
+        this.shards.explode(46, x, y);
+        this.glitter.explode(30, x, y);
+        this.hitStop.trigger(FEEL.killStop);
+        this.punch(-0.05, 520);
+        camera.shake(360, 0.009);
+        camera.flash(160, 150, 210, 255, false);
+        break;
+      case 'crush': this.puff(12, x, y); this.shards.explode(8, x, y); camera.shake(130, 0.005); break;
       case 'block':
         this.effect('burst', x, y, { angle: spin, size: 0.45 });
         this.sparks.explode(8, x, y);

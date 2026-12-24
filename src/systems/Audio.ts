@@ -5,6 +5,7 @@ import type { Cue } from './Cues.ts';
 export const SOUNDS = [
   'jump', 'doubleJump', 'land', 'slash', 'hit', 'enemyDown', 'notice', 'enemySwing', 'throw', 'snowburst', 'hurt', 'died', 'gift',
   'checkpoint', 'crack', 'shatter', 'victory', 'uiMove', 'uiSelect', 'block', 'star', 'crate', 'vent', 'gust', 'wisp', 'roar', 'slam', 'crash',
+  'dash', 'wallGrab', 'wallJump', 'execute', 'silent', 'cloak', 'storm', 'crush',
 ] as const satisfies readonly (Cue | 'uiMove' | 'uiSelect')[];
 export type SoundName = (typeof SOUNDS)[number];
 export type MusicName = 'menu' | 'village' | 'frost' | 'dark' | 'boss' | 'ending';
@@ -12,7 +13,7 @@ export type AmbienceName = 'wind' | 'cave' | 'fire';
 
 const MUSIC_LEVEL = 0.62, AMBIENCE_LEVEL = 0.4, QUIET = 0.35;
 /** These repeat often, so each play is tuned slightly differently. */
-const VARIED = new Set<SoundName>(['jump', 'land', 'slash', 'hit', 'enemySwing', 'throw', 'snowburst', 'shatter', 'block', 'star']);
+const VARIED = new Set<SoundName>(['jump', 'land', 'slash', 'hit', 'enemySwing', 'throw', 'snowburst', 'shatter', 'block', 'star', 'dash', 'wallGrab', 'wallJump']);
 
 interface Track { name: string; sound: Phaser.Sound.BaseSound; level: number }
 

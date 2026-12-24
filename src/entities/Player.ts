@@ -1,14 +1,16 @@
 import Phaser from 'phaser';
 import { PLAYER_BODY, PLAYER_TUNING } from '../config/tuning.ts';
 import type { DamageResult } from '../logic/Health.ts';
-import { PlayerController, type PlayerEvent } from '../logic/PlayerController.ts';
+import { PlayerController, type BodySense, type PlayerEvent } from '../logic/PlayerController.ts';
+import { saves } from '../core/save.ts';
+import type { Level } from '../logic/Level.ts';
 import type { Cues } from '../systems/Cues.ts';
 import type { PlayerInput } from '../systems/PlayerInput.ts';
 import type { Box } from '../world/Targets.ts';
 import { PlayerView } from './PlayerView.ts';
 
 /** What the world does to the player this step. */
-export interface Surroundings { grip: number; wind: number; carried: boolean }
+export interface Surroundings { grip: number; wind: number; carried: boolean; prey: { dx: number; dy: number } | null }
 
 /**
  * Connects the rules (controller), Arcade Physics (hull) and artwork (view).
@@ -16,19 +18,21 @@ export interface Surroundings { grip: number; wind: number; carried: boolean }
  * can never change how the player collides.
  */
 export class Player {
-  readonly controller = new PlayerController(PLAYER_TUNING);
+  readonly controller = new PlayerController(PLAYER_TUNING, saves().data.skills);
   readonly hull: Phaser.GameObjects.Zone;
   readonly body: Phaser.Physics.Arcade.Body;
   readonly view: PlayerView;
   /** Reused every step rather than allocated. */
   private readonly reach: Box = { left: 0, right: 0, top: 0, bottom: 0 };
-  private readonly sense = { vx: 0, vy: 0, onFloor: false, grip: 1, wind: 0 };
+  private readonly sense: Required<BodySense> = { vx: 0, vy: 0, onFloor: false, grip: 1, wind: 0, wall: 0, prey: null };
+  private readonly level: Level;
   private readonly scene: Phaser.Scene;
   private readonly input: PlayerInput;
   private readonly onEvent: (event: PlayerEvent) => void;
 
-  constructor(scene: Phaser.Scene, input: PlayerInput, cues: Cues, x: number, feetY: number, onEvent: (event: PlayerEvent) => void) {
+  constructor(scene: Phaser.Scene, level: Level, input: PlayerInput, cues: Cues, x: number, feetY: number, onEvent: (event: PlayerEvent) => void) {
     this.scene = scene;
+    this.level = level;
     this.input = input;
     this.onEvent = onEvent;
     this.hull = scene.add.zone(x, feetY - PLAYER_BODY.height / 2, PLAYER_BODY.width, PLAYER_BODY.height);
@@ -70,6 +74,8 @@ export class Player {
     sense.onFloor = body.blocked.down || body.touching.down || around.carried;
     sense.grip = around.grip;
     sense.wind = around.wind;
+    sense.wall = this.level.wallBeside(body.left, body.right, body.top, body.bottom);
+    sense.prey = around.prey;
     const command = controller.step(dt, this.input.consume(), sense);
     body.setVelocity(command.vx, command.vy);
     body.setGravityY(command.gravity - this.scene.physics.world.gravity.y);
@@ -81,6 +87,6 @@ export class Player {
 
   syncView(deltaMs: number) {
     const { body } = this;
-    this.view.sync(this.controller, body.center.x, body.bottom, body.velocity.x, deltaMs);
+    this.view.sync(this.controller, body.center.x, body.bottom, body.velocity.x, body.velocity.y, this.sense.wind, deltaMs);
   }
 }

@@ -5,7 +5,7 @@ import type { Target } from '../world/Targets.ts';
 export interface Foe extends Target {
   readonly isDead: boolean;
   step(dt: number, player: Player): void;
-  syncView(): void;
+  syncView(deltaMs: number): void;
   /** Survivors return to their posts when the player continues from a checkpoint. */
   reset(): void;
 }

@@ -17,10 +17,14 @@ export class Health {
   get isDead() { return this.hp <= 0; }
   get isInvulnerable() { return this.grace > 0; }
 
-  tick(dt: number) { this.grace = Math.max(0, this.grace - dt); }
+  /** Untouchable for a moment, without the flicker that follows a wound. */
+  private shield = 0;
+  guard(seconds: number) { this.shield = Math.max(this.shield, seconds); }
+
+  tick(dt: number) { this.grace = Math.max(0, this.grace - dt); this.shield = Math.max(0, this.shield - dt); }
 
   damage(amount: number): DamageResult {
-    if (this.isDead || this.isInvulnerable || amount <= 0) return 'ignored';
+    if (this.isDead || this.isInvulnerable || this.shield > 0 || amount <= 0) return 'ignored';
     this.hp = Math.max(0, this.hp - amount);
     if (this.isDead) return 'died';
     this.grace = this.graceTime;
@@ -39,6 +43,6 @@ export class Health {
 
   reset() {
     this.hp = this.max;
-    this.grace = 0;
+    this.grace = this.shield = 0;
   }
 }

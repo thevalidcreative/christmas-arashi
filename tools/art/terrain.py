@@ -11,10 +11,21 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from paint import ASSETS, Canvas, blur, fbm, lerp, smooth, step
+from paint import ASSETS, Canvas, blur, fbm, lerp, smooth, step, stones
 
 MAPS = Path(__file__).resolve().parents[2] / 'src/levels/maps'
-T, D, CHUNK = 16, 2, 512
+T, D, CHUNK = 16, 3, 512
+
+
+def D_of(name): return 2.5 if name == '06-mountains' else 3
+
+
+def use(name):
+    """Pixels per unit. The tall mountain level is a little coarser, to fit in a phone's memory."""
+    global D
+    D = D_of(name)
+
+
 WARM, COLD, RED, GREEN = 0xffb050, 0x70d8ff, 0xff5a3a, 0x90e0a0
 C = lambda *v: np.array(v, 'float32')
 
@@ -38,24 +49,29 @@ LOOKS = {
 
 
 # ---------- Things that stand on the ground. Each returns (image, lights); its base is the bottom centre. ----------
-def new(w, h): c = Canvas(w, h, D, 3); c.w, c.h = w, h; return c
+def new(w, h): c = Canvas(w, h, D, 2); c.w, c.h = w, h; return c
 
 
 def snow_on(c, L, pts, w=1.4): c.part(lambda q: q.path(pts, [w * .7] + [w] * (len(pts) - 2) + [w * .7]), L['snow'], (255, 255, 255), rim_w=.4, body=.6)
 
 
 def pine(L, r, lit=False):
-    h = r.uniform(64, 118) if not lit else 84; w = h * .62; c = new(w, h); m = w / 2; g = [v * .55 + a for v, a in zip(L['rock'], (0, 14, 12))]; lights = []
-    c.part(lambda q: q.limb((m, h), (m, h * .3), h * .026, h * .01), (38, 30, 36), L['rim'], grain=.15); n = int(8 + h / 13)
+    """A heavy fir: layered boughs that droop under clumps of snow."""
+    h = r.uniform(70, 124) if not lit else 88; w = h * .66; c = new(w + 6, h); m = (w + 6) / 2; g = [v * .5 + a for v, a in zip(L['rock'], (0, 16, 13))]; lights, bulbs = [], []
+    c.part(lambda q: q.limb((m, h + 2), (m, h * .2), h * .028, h * .008), (34, 27, 32), L['rim'], grain=.15); n = int(9 + h / 11)
     for i in range(n):
-        t = i / (n - 1); y = h * .08 + t * h * .8; half = w * (.05 + .42 * t ** .9); drop = h * .05
+        t = i / (n - 1); y = h * .045 + t * h * .84; half = w * (.045 + .43 * t ** .85); shade = .62 + .5 * r.random(); col = [v * shade for v in g]; boughs, snow = [], []
         for s in (-1, 1):
-            for j in range(5):
-                x = m + s * half * (j + 1) / 5; root = (m + s * half * j / 9, y - h * .03); tip = (x, y + drop * ((j + 1) / 5) ** 1.3 + r.uniform(-1, 1))
-                c.part(lambda q: q.path([root, ((root[0] + tip[0]) / 2, (root[1] + tip[1]) / 2 - .8), tip], [h * .02, h * .02, .3]), g, L['rim'], rim_w=.4, rim_a=.4, grain=.2)
-            if r.random() < .8: x = m + s * half * r.uniform(.45, .85); snow_on(c, L, [(x - 3.4, y + drop * .45), (x, y + drop * .2), (x + 3, y + drop * .5)], 1.25)
+            for j in range(3):
+                reach = half * (1 - j * .27) * r.uniform(.86, 1.08); dy = h * (.05 + .035 * t) * r.uniform(.8, 1.2) - j * h * .012; tip = (m + s * reach, y + dy); root = (m + s * reach * .08, y - h * .035); teeth = max(3, int(reach / 4)); under = []
+                for k in range(teeth): u = 1 - (k + .5) / teeth; under += [(m + s * reach * (u + .04), y + dy * u ** 1.3 + h * .012), (m + s * reach * (u - .03), y + dy * u ** 1.3 + h * r.uniform(.03, .05))]
+                boughs.append([root, (m + s * reach * .55, y + dy * .32 - h * .012), tip, *under, (m, y + h * .02)])
+                if r.random() < .78: a, b = sorted(r.uniform(.25, .95, 2)); b = max(b, a + .28); snow.append([(m + s * reach * u, y + dy * u ** 1.5 - h * .014) for u in (a, (a + b) / 2, min(1, b))])
+        c.part(lambda q: [q.poly(*b) for b in boughs], col, L['rim'], rim_w=.4, rim_a=.32, body=.5, grain=.2)
+        if snow: c.part(lambda q: [q.path(s, [.5, h * .0135, .4]) for s in snow], [v * .9 for v in L['snow']], (255, 255, 255), rim_w=.45, body=.8)
         if lit:
-            for _ in range(2 + i // 2): x = m + r.uniform(-.8, .8) * half; col = ((255, 206, 110), (255, 100, 80), (120, 200, 255))[r.integers(3)]; c.flat(lambda q: q.dot((x, y + 2), 1.6), col, .6, soft=1); c.flat(lambda q: q.dot((x, y + 2), .6), (255, 250, 230))
+            for _ in range(2 + i // 3): x = m + r.uniform(-.85, .85) * half; bulbs.append((x, y + h * .045, ((255, 206, 110), (255, 110, 84), (140, 206, 255))[r.integers(3)]))
+    for x, y, col in bulbs: c.flat(lambda q: q.dot((x, y), 2), col, .55, soft=1.1); c.flat(lambda q: q.dot((x, y), .66), (255, 250, 232))
     if lit: lights.append((0, -h * .5, WARM, 2.0))
     return c.done(), lights
 
@@ -242,6 +258,26 @@ PROPS = dict(icicles_up=icicles_up, lantern_old=lantern_old, pine=pine, tree_lit
              grave=grave, thorn=thorn, flag=flag, cairn=cairn, banner=banner, statue=statue, brazier=brazier, crates=crates, spire=spire, candles=candles)
 
 
+def tuft(L, r):
+    """Frosted grass, right at the front."""
+    c = new(18, 14); warm = L['spikes'] == 'iron'
+    lean = r.uniform(-22, 22)
+    for _ in range(r.integers(5, 11)):
+        x, a, n = 9 + r.uniform(-4, 4), 180 + lean + r.uniform(-24, 24), r.uniform(3, 9); mid = step((x, 14), n * .55, a); tip = step(mid, n * .5, a + r.uniform(-26, 26)); c.part(lambda q: q.path([(x, 14.4), mid, tip], [.7, .5, .08]), [v * .42 for v in L['rock']], L['rim'], rim_w=.25, rim_a=.8); c.flat(lambda q: q.limb(mid, tip, .2, .08), L['snow'], .7 if not warm else .35)
+    return c.done()
+
+
+def roots(L, r):
+    """Roots and frozen vines hanging from a ledge."""
+    n = r.uniform(12, 34); c = new(14, n + 4)
+    for _ in range(r.integers(1, 4)):
+        p = [(7 + r.uniform(-4, 4), 0)]; k = n * r.uniform(.5, 1)
+        for i in range(5): p.append((p[-1][0] + r.uniform(-1.7, 1.7), p[-1][1] + k / 5))
+        c.part(lambda q: q.path(p, [1.0, .85, .7, .5, .35, .1]), [v * .36 for v in L['rock']], L['rim'], rim_w=.25, rim_a=.55)
+        for q0 in p[1:4]: c.flat(lambda q: q.limb(q0, (q0[0] + r.uniform(-3, 3), q0[1] + r.uniform(2, 5)), .3, .06), [v * .4 for v in L['rock']])
+    return c.done()
+
+
 def spikes_image(L, r):
     c = new(18, 18); iron = L['spikes'] == 'iron'
     for x, h, lean in sorted(((3.4, r.uniform(9, 12), -1.6), (14.6, r.uniform(9, 12), 1.6), (9, r.uniform(13, 16), r.uniform(-1, 1))), key=lambda s: -s[1]):
@@ -265,26 +301,43 @@ def slab(L, width, r):
 
 
 # ---------- Ground ----------
+def carve(L, x, y, seed, rough=1.0):
+    """Colour of cut rock or masonry before light from outside. Returns colour and relief."""
+    if L['kind'] == 'brick':
+        wob = (fbm(x, y, seed + 21, 32, 3) - .5) * 2.4; yy = y + wob; row = np.floor(yy / 8); bx = (x + wob + (row % 2) * 9 + (row * 5) % 7) % 18; key = np.floor((x + wob + (row % 2) * 9 + (row * 5) % 7) / 18); tone = ((key * 7349 + row * 9151) % 17) / 17; edge = np.minimum(np.minimum(bx, 18 - bx), np.minimum(yy % 8, 8 - yy % 8)); chip = fbm(x, y, seed + 3, 8, 4, .6)
+        high = smooth(.1, 1.7, edge + (chip - .5) * 1.6) * (.75 + .5 * tone) + chip * .3; joint = smooth(.15, .95, edge + (chip - .5) * 1.2)
+    else:
+        bend = (fbm(x, y, seed + 21, 32, 3) - .5) * 11; tone, edge, ox, oy = stones(x + bend, y + bend * .5, seed, 25, 15); t2, e2, _, _ = stones(x - bend, y + bend, seed + 7, 9, 6.5); grit = fbm(x, y, seed + 3, 8, 4, .62)
+        high = smooth(0, .3, edge) * .8 + tone * .6 - (oy * .55 + ox * .25) + smooth(0, .22, e2) * .24 + t2 * .22 + grit * .42; joint = smooth(.0, .085, edge + (grit - .5) * .07) * (.6 + .4 * smooth(0, .07, e2))
+    gy, gx = np.gradient(blur(np.clip(high / 2.4, 0, 1), .42 * D) * 2.4); face = np.clip((gx * .55 + gy * .84) * D * 1.05 * rough, -.62, 1.15)
+    return C(*L['rock']) * ((.62 + .5 * tone) * (.35 + .65 * joint))[..., None], face
+
+
 def ground(rows, L, x0, seed):
     """Terrain for one chunk, painted with padding so neighbouring chunks match exactly."""
-    H, W = len(rows), len(rows[0]); PAD = 2; tx0 = x0 // T; n = CHUNK // T
+    H, W = len(rows), len(rows[0]); PAD = 4; tx0 = x0 // T; n = CHUNK // T; K = int(T * D)
     at = lambda x, y: rows[min(max(y, 0), H - 1)][min(max(x, 0), W - 1)]
-    solid = np.array([[1.0 if at(tx0 + x - PAD, y - PAD) in '#~' else 0 for x in range(n + 2 * PAD)] for y in range(H + 2 * PAD)], 'float32'); icy = np.array([[1.0 if at(tx0 + x - PAD, y - PAD) == '~' and 0 <= y - PAD < H else 0 for x in range(n + 2 * PAD)] for y in range(H + 2 * PAD)], 'float32')
-    up = lambda g: np.kron(g, np.ones((T * D, T * D), 'float32')); S, ice = up(solid), up(icy); y, x = np.mgrid[0:S.shape[0], 0:S.shape[1]].astype('float32') / D; x += x0 - PAD * T; y -= PAD * T
-    open_above = np.vstack([np.zeros((1, solid.shape[1]), 'float32'), 1 - solid[:-1]]); top = up(solid * open_above); below_open = up((1 - solid) * np.vstack([solid[1:], solid[-1:]])); fy = y % T
-    rough = fbm(x, y, seed, 16, 4, .55) - .5; near_top = np.clip(blur(top, 3 * D) * 1.6, 0, 1); body = blur(S, 2.0 * D) + rough * lerp(.42, .03, near_top); a = smooth(.44, .56, body)
-    deep = blur(S, 11 * D); t = np.clip((deep - .5) * 2.1, 0, 1); rock = fbm(x, y, seed + 2, 32, 6, .6); crag = fbm(x, y * 1.3, seed + 5, 16, 4, .55, None, True); c = C(*L['rock']) * (.5 + rock * .75 + crag * .35)[..., None]
-    if L['kind'] == 'brick':
-        row = np.floor(y / 8); bx = (x + (row % 2) * 8) % 16; tone = .82 + .36 * (((np.floor((x + (row % 2) * 8) / 16) * 7349 + row * 9151) % 13) / 13); joint = np.minimum(np.minimum(bx, 16 - bx), np.minimum(y % 8, 8 - y % 8)); c = C(*L['rock']) * (tone * (.72 + .5 * rock))[..., None]; c *= smooth(.1, .8, joint + rough * .6)[..., None] * .6 + .4
-    gy, gx = np.gradient(blur(a, 1.0 * D)); lit = np.clip((gx * .5 + gy * .86) * D * 2.4, 0, 1); hl = np.gradient(blur(rock * .6 + crag * .4, .8 * D))[0] * D * 2.6; c = c * (1 + np.clip(hl, -.4, .55))[..., None]
-    c = lerp(c, C(*L['rock']) * .1 + C(2, 3, 8), (t ** .9 * (.9 - .3 * smooth(.45, .75, crag * .6 + rock * .4)))[..., None]); c = lerp(c, C(*L['rim']), (lit * .75)[..., None])
-    if L['scene'] in ('dark', 'throne'): seam = smooth(.9, .975, fbm(x, y, seed + 9, 32, 4, .5, None, True)) * smooth(.95, .3, t) * smooth(10, 24, fy + 16 * (1 - top)); c = lerp(c, C(255, 96, 36), (seam * .8)[..., None])
-    # Ice sheet, then settled snow with drips over the edge.
-    streak = smooth(.5, .9, fbm(x - fy * 1.4, y * .2, seed + 7, 16, 4, .6)); sheet = blur(ice, .7 * D) * smooth(13 + 3 * rough, 8, fy) * a; c = lerp(c, lerp(C(84, 164, 214), C(206, 242, 255), streak[..., None]) * (1.05 - fy / 26)[..., None], (sheet * .95)[..., None])
-    c = lerp(c, C(244, 253, 255), (ice * smooth(1.7, .4, fy) * a)[..., None]); lump = fbm(x, y * 0, seed + 3, 16, 3, .5); drip = smooth(.5, .85, value(x, seed + 4, 4)) * 5; thick = L['cap'] * (.55 + .8 * lump) + drip * (L['cap'] / 7)
-    cover = top * (1 - ice) * smooth(thick + .5, thick - .5, fy); bulge = below_open * smooth(T - 2.6 * lump - .2, T - 2.6 * lump + .6, fy); bulge = bulge * (1 - up(np.vstack([icy[1:], icy[-1:]]))); snow = np.clip(blur(np.maximum(cover, bulge), .55 * D) * 1.25 - .1, 0, 1)
-    shade = np.clip(np.where(below_open > 0, 0, fy) / np.maximum(thick, 1), 0, 1); sc = lerp(C(*L['snow']) * 1.12, C(*L['snow']) * .56, (shade ** 1.3)[..., None]) * (.95 + .1 * fbm(x, y, seed + 6, 4, 2))[..., None]
-    c = lerp(c, sc, snow[..., None]); a = np.maximum(a, snow); crop = slice(PAD * T * D, -PAD * T * D); c, a = c[crop, crop], a[crop, crop]
+    grid = lambda f: np.array([[1.0 if f(tx0 + x - PAD, y - PAD) else 0 for x in range(n + 2 * PAD)] for y in range(H + 2 * PAD)], 'float32')
+    solid = grid(lambda x, y: at(x, y) in '#~'); icy = grid(lambda x, y: 0 <= y < H and at(x, y) == '~'); up = lambda g: np.kron(g, np.ones((K, K), 'float32'))
+    S, ice = up(solid), up(icy); y, x = np.mgrid[0:S.shape[0], 0:S.shape[1]].astype('float32') / D; x += x0 - PAD * T; y -= PAD * T; fy = y % T
+    open_above = np.vstack([np.zeros((1, solid.shape[1]), 'float32'), 1 - solid[:-1]]); surface = solid * open_above; top = up(surface); below_open = up((1 - solid) * np.vstack([solid[1:], solid[-1:]]))
+    base, face = carve(L, x, y, seed)
+    # Outline: true where feet stand, broken and bulging down the sides.
+    near_top = np.clip(blur(top, 2.4 * D) * 1.9, 0, 1); big, _, _, _ = stones(x, y, seed + 31, 13, 11); rough = (big - .5) * .62 + (fbm(x, y, seed + 32, 8, 3) - .5) * .5; a = smooth(.46, .54, blur(S, 3.0 * D) * (1 - near_top) + blur(S, 1.2 * D) * near_top + rough * lerp(.62, .02, near_top))
+    # Light reaches a little way in, then the rock sinks into darkness with only its shapes left.
+    deep = np.clip((blur(S, 24 * D) - .5) * 1.75, 0, 1); deep = np.clip(deep + (fbm(x, y, seed + 4, 64, 4) - .5) * .5, 0, 1); reach = (1 - deep) ** 1.1; c = base * (.42 + 1.5 * reach + face * (.4 + 1.7 * reach))[..., None]
+    night = C(*L['rock']) * .16 + C(2, 3, 9); c = lerp(night * (1 + .8 * face)[..., None], c, np.clip(reach * 1.5 + .12, 0, 1)[..., None])
+    ey, ex = np.gradient(blur(a, .75 * D)); lit = np.clip((ex * .6 + ey * .8) * D * 1.9, 0, 1); c = lerp(c, C(*L['rim']), (lit * .8 * (.55 + .6 * np.clip(face + .5, 0, 1)))[..., None])
+    if L['scene'] in ('dark', 'throne'): vein = smooth(.9, .98, fbm(x, y, seed + 9, 32, 4, .5, None, True)) * smooth(1, .35, deep) * smooth(8, 20, fy + 16 * (1 - top)); c = lerp(c, C(255, 96, 34), (vein * .85)[..., None]) + C(120, 30, 8) * np.clip(blur(vein, 2.2 * D) * 1.6, 0, 1)[..., None]
+    # Ice sheet.
+    streak = smooth(.45, .9, fbm(x - fy * 1.5, y * .2, seed + 7, 16, 4, .6)); crack = smooth(.93, .985, fbm(x + fy, y * 2, seed + 8, 32, 4, .5, None, True)); sheet = blur(ice, .7 * D) * smooth(14.5 + 4 * (rough), 7, fy) * a
+    c = lerp(c, (lerp(C(46, 112, 168), C(170, 224, 250), streak[..., None]) * (1.12 - fy / 20)[..., None]), (sheet * .95)[..., None]); c = lerp(c, C(226, 248, 255), (crack * sheet * .7)[..., None]); c = lerp(c, C(250, 254, 255), (ice * smooth(1.5, .3, fy) * a)[..., None])
+    # Settled snow: rounded banks above the edge, hollows and a few tongues below it.
+    line = lambda k, s: value(x, seed + k, s); bank = .55 * line(3, 32) + .3 * line(5, 16) + .15 * line(6, 8); tongue = smooth(.66, .95, line(4, 8)) * 4.5; thick = L['cap'] * (.45 + .95 * bank) + tongue * (L['cap'] / 7); rise = .8 + 3.0 * bank * min(1, L['cap'] / 5)
+    lip = blur(up(surface), 1.1 * D); cover = np.maximum(top * smooth(thick + .4, thick - .4, fy), smooth(.12, .3, lip) * (1 - S) * smooth(thick * .72, thick * .45, fy) * up(np.maximum(np.roll(surface, 1, 1), np.roll(surface, -1, 1)))); above = below_open * smooth(T - rise - .4, T - rise + .4, fy); soft = 1 - np.maximum(ice, up(np.vstack([icy[1:], icy[-1:]])))
+    snow = smooth(.42, .58, blur(np.maximum(cover, above) * soft, .75 * D)); shadow = np.clip(blur(np.roll(snow, int(3.2 * D), 0), 1.6 * D) - snow, 0, 1); c *= (1 - .72 * shadow * (S > 0))[..., None]
+    sy, sx = np.gradient(blur(snow, 1.5 * D)); glowing = np.clip((sx * .35 + sy * .94) * D * 2.6, 0, 1); drop = np.clip((np.where(below_open > 0, fy - T, fy) + rise) / np.maximum(thick + rise, 1), 0, 1); sc = lerp(C(*L['snow']) * .96, C(*L['snow']) * C(.36, .43, .6), (drop ** 1.15)[..., None]) * (.93 + .14 * fbm(x, y, seed + 6, 8, 3))[..., None]; sc = lerp(sc, np.minimum(C(*L['snow']) * 1.22 + 14, 255), (glowing * .95)[..., None])
+    c = lerp(c, sc, snow[..., None]); a = np.maximum(a, snow); cut = slice(PAD * K, -PAD * K); c, a = c[cut, cut], a[cut, cut]
     return Image.fromarray(np.dstack([np.clip(c, 0, 255), np.clip(a, 0, 1) * 255]).astype('uint8'), 'RGBA')
 
 
@@ -295,19 +348,18 @@ def value(x, seed, scale):
 
 def back(rows, L, x0, seed):
     """Walls behind roofed sections, and whatever lies at the bottom of the pits."""
-    H, W = len(rows), len(rows[0]); PAD = 4; tx0 = x0 // T; n = CHUNK // T + 2 * PAD; cols = [min(max(tx0 + i - PAD, 0), W - 1) for i in range(n)]
-    y, x = np.mgrid[0:H * T * D, 0:n * T * D].astype('float32') / D; x += x0 - PAD * T; out = np.zeros(x.shape + (4,), 'float32')
+    H, W = len(rows), len(rows[0]); PAD = 4; K = int(T * D); tx0 = x0 // T; n = CHUNK // T + 2 * PAD; cols = [min(max(tx0 + i - PAD, 0), W - 1) for i in range(n)]
+    y, x = np.mgrid[0:H * K, 0:n * K].astype('float32') / D; x += x0 - PAD * T; out = np.zeros(x.shape + (4,), 'float32')
     if L['wall']:
-        col, kind = L['wall']; roof = np.array([1.0 if rows[0][c] == '#' else 0 for c in cols], 'float32'); m = blur(np.broadcast_to(np.kron(roof, np.ones(T * D, 'float32')), x.shape), 5 * D); m = smooth(.4, .6, m + (fbm(x, y, seed, 32, 5) - .5) * .8); k = fbm(x, y, seed + 1, 32, 6, .6); c = C(*col) * (.45 + 1.0 * k)[..., None]
-        if kind == 'brick': row = np.floor(y / 10); bx = (x + (row % 2) * 12) % 24; c *= (smooth(0, 1, np.minimum(np.minimum(bx, 24 - bx), np.minimum(y % 10, 10 - y % 10))) * .4 + .6)[..., None]
-        c *= (1.15 - .75 * np.abs(y / (H * T) - .5) * 2)[..., None]; out[..., :3] = c; out[..., 3] = m * 240
-    pit = np.array([0.0 if any(rows[yy][c] in '#~' for yy in range(H - 5, H)) else 1 for c in cols], 'float32'); m = np.broadcast_to(np.kron(pit, np.ones(T * D, 'float32')), x.shape); floor = H * T
+        col, kind = L['wall']; roof = np.array([1.0 if rows[0][c] == '#' else 0 for c in cols], 'float32'); m = blur(np.broadcast_to(np.kron(roof, np.ones(K, 'float32')), x.shape), 5 * D); m = smooth(.4, .6, m + (fbm(x, y, seed, 32, 5) - .5) * .8)
+        base, face = carve({**L, 'kind': kind, 'rock': col}, x * .62, y * .62, seed + 50, .8); murk = fbm(x, y, seed + 1, 128, 5, .55); c = base * ((.5 + .34 * face) * (.45 + .95 * murk) * (1.1 - .7 * np.abs(y / (H * T) - .45) * 2))[..., None]; out[..., :3] = c; out[..., 3] = m * 244
+    pit = np.array([0.0 if any(rows[yy][c] in '#~' for yy in range(H - 5, H)) else 1 for c in cols], 'float32'); m = np.broadcast_to(np.kron(pit, np.ones(K, 'float32')), x.shape); floor = H * T
     if L['pit'] == 'water': d = y - (floor - 24 + fbm(x, x * 0, seed, 16, 2) * 2); a = smooth(0, 1, d) * m * .92; c = lerp(C(34, 92, 130), C(6, 22, 48), np.clip(d / 24, 0, 1)[..., None]); glint = np.exp(-((d - .8) / .9) ** 2) + .5 * smooth(.72, .9, fbm(x, y * 6, seed + 2, 16, 3)) * (d > 0); c = lerp(c, C(200, 240, 255), np.clip(glint, 0, 1)[..., None])
     else:
         a = smooth(floor - 74, floor - 6, y + 20 * (fbm(x, y, seed + 2, 32, 4) - .5)) * m
         if L['pit'] == 'ember': c = lerp(C(20, 6, 14), C(226, 72, 26), (smooth(floor - 40, floor, y) * (.4 + .9 * fbm(x, y * 2, seed + 3, 16, 4)))[..., None])
         else: c = np.broadcast_to(C(*L['pit']), x.shape + (3,))
-    a = a[..., None]; out[..., :3] = out[..., :3] * (1 - a) + c * a; out[..., 3] = np.maximum(out[..., 3], a[..., 0] * 255); cut = slice(PAD * T * D, -PAD * T * D)
+    a = a[..., None]; out[..., :3] = out[..., :3] * (1 - a) + c * a; out[..., 3] = np.maximum(out[..., 3], a[..., 0] * 255); cut = slice(PAD * K, -PAD * K)
     return Image.fromarray(np.clip(out[:, cut], 0, 255).astype('uint8'), 'RGBA')
 
 
@@ -319,12 +371,18 @@ def runs(row, chars):
     return out
 
 
+def recede(im):
+    """Scenery stands back from the action: darker and flatter, except where it glows."""
+    a = np.asarray(im, 'float32').copy(); bright = a[..., :3].max(2); keep = smooth(205, 250, a[..., 0]) * smooth(60, 130, bright - a[..., 2]); a[..., :3] *= lerp(C(.52, .6, .76), C(1, 1, 1), keep[..., None]); return Image.fromarray(a.astype('uint8'), 'RGBA')
+
+
 def plan(name):
     """Decide what stands where. Returns everything the chunk painters need."""
     text = (MAPS / f'{name}.txt').read_bytes(); rows = text.decode().split(); H, W = len(rows), len(rows[0]); L = LOOKS[name]; seed = int(name[:2]) * 101; r = np.random.default_rng(seed); solid = lambda x, y: 0 <= x < W and 0 <= y < H and rows[y][x] in '#~'
-    behind, front, lights = [], [], []
+    use(name); behind, front, lights = [], [], []
     def stand(kind, cx, fy, variant):
         im, ls = PROPS[kind](L, np.random.default_rng(seed * 97 + variant)) if kind != 'lamp' else lamp(L)
+        if kind != 'lamp': im = recede(im)
         behind.append((im, round((cx * D) - im.width / 2), round((fy + 2.2) * D) - im.height)); lights.extend([round(cx + lx, 1), round(fy + 2 + ly, 1), tint, size] for lx, ly, tint, size in ls)
     busy = {i for i, col in enumerate(zip(*rows)) for ch in col if ch in 'CXPc' for i in range(i - 3, i + 4)}; hall = next((i for i, ch in enumerate(''.join('K' if 'K' in c else '.' for c in map(''.join, zip(*rows)))) if ch == 'K'), None); v = 0; last = None
     for y in range(1, H):
@@ -337,31 +395,40 @@ def plan(name):
                 else: x += 1.1
         for x, ch in enumerate(rows[y]):
             if ch == 'l': stand('lamp', x * T + 8, (y + 1) * T, 0)
-            if ch == '^': front.append((spikes_image(L, r), x * T * D - 2, (y + 1) * T * D - 35))
-        for x, n in runs(rows[y], '='): front.append((slab(L, n, r), (x * T - 3) * D, (y * T - 3) * D))
+            if ch == '^': front.append((spikes_image(L, r), round(x * T * D - D), round((y + 1) * T * D - 17.5 * D)))
+        for x, n in runs(rows[y], '='): front.append((slab(L, n, r), round((x * T - 3) * D), round((y * T - 3) * D)))
+    for y in range(1, H): # Frosted grass along the edge of the snow, in front of everyone's feet.
+        for x0, n in runs(''.join('x' if solid(x, y) and not solid(x, y - 1) and rows[y][x] == '#' and rows[y - 1][x] not in '^S)' else '.' for x in range(W)), 'x'):
+            x = r.uniform(.1, 1.5)
+            while x < n - .3: im = tuft(L, r); front.append((im, round((x0 + x) * T * D - im.width / 2), round((y * T + 1.6) * D - im.height))); x += r.uniform(1.2, 6.5)
+    if L['scene'] in ('village', 'snowfall', 'abandoned', 'shadow', 'mountains', 'dark'):
+        for y in range(H - 1):
+            for x0, n in runs(''.join('x' if solid(x, y) and rows[y + 1][x] not in '#~ioB' else '.' for x in range(W)), 'x'):
+                for _ in range(int(n * .35)): im = roots(L, r); front.append((im, round((x0 + r.uniform(.2, n - .2)) * T * D - im.width / 2), round(((y + 1) * T - 2) * D)))
     for y in range(H - 1): # Icicles under ledges
-        for x0, n in runs(''.join('x' if solid(x, y) and rows[y + 1][x] not in '#~io' else '.' for x in range(W)), 'x'):
+        for x0, n in runs(''.join('x' if solid(x, y) and rows[y + 1][x] not in '#~ioB' else '.' for x in range(W)), 'x'):
             for _ in range(int(n * 1.5)):
-                x = (x0 + r.uniform(.1, n - .1)) * T; h = r.uniform(4, 15) if r.random() < .3 else r.uniform(3, 7); c = new(8, h + 4); warm = L['spikes'] == 'iron' and L['wall']; col = L['rock'] if warm else (104, 156, 204); c.part(lambda q: q.path([(4, 0), (4, h * .5), (4.3, h + 3)], [2.2, 1.2, .1]), col, L['rim'] if warm else (250, 255, 255), rim_w=.5, body=.8); front.append((c.done(), round((x - 4) * D), (y + 1) * T * D - 4))
+                x = (x0 + r.uniform(.1, n - .1)) * T; h = r.uniform(4, 15) if r.random() < .3 else r.uniform(3, 7); c = new(8, h + 4); warm = L['spikes'] == 'iron' and L['wall']; col = L['rock'] if warm else (104, 156, 204); c.part(lambda q: q.path([(4, 0), (4, h * .5), (4.3, h + 3)], [2.2, 1.2, .1]), col, L['rim'] if warm else (250, 255, 255), rim_w=.5, body=.8); front.append((c.done(), round((x - 4) * D), round((y + 1) * T * D - 2 * D)))
     return name, hashlib.sha1(text).hexdigest()[:12], rows, behind, front, lights
 
 
 def paint_chunk(name, rows, i, behind, front):
-    L, seed, ox = LOOKS[name], int(name[:2]) * 101, i * CHUNK * D; im = back(rows, L, i * CHUNK, seed)
+    use(name); L, seed, ox = LOOKS[name], int(name[:2]) * 101, int(i * CHUNK * D); im = back(rows, L, i * CHUNK, seed)
     def drop(items):
         for p, px, py in items: # Only touch the pixels the item covers.
             x, y = px - ox, py; box = (max(0, -x), max(0, -y), min(p.width, im.width - x), min(p.height, im.height - y))
             if box[2] > box[0] and box[3] > box[1]: im.alpha_composite(p, (x + box[0], y + box[1]), box)
-    drop(behind); im.alpha_composite(ground(rows, L, i * CHUNK, seed)); drop(front); path = ASSETS / f'levels/{name}/{i}.webp'; path.parent.mkdir(parents=True, exist_ok=True); im.save(path, quality=78, method=4)
+    drop(behind); im.alpha_composite(ground(rows, L, i * CHUNK, seed)); drop(front); path = ASSETS / f'levels/{name}/{i}.webp'; path.parent.mkdir(parents=True, exist_ok=True); im.save(path, quality=80, method=4)
 
 
 def finish(name, digest, rows, lights):
+    use(name)
     folder, count = ASSETS / 'levels' / name, chunks(rows)
     for old in folder.glob('*.webp'):
         if int(old.stem) >= count: old.unlink()
-    whole = Image.new('RGBA', (count * CHUNK * D, len(rows) * T * D))
-    for i in range(count): whole.paste(Image.open(folder / f'{i}.webp').convert('RGBA'), (i * CHUNK * D, 0))
-    (folder / 'map.json').write_text(json.dumps(dict(hash=digest, chunks=count, lights=lights), separators=(',', ':'))); card(name, LOOKS[name], whole, len(rows), rows)
+    whole = Image.new('RGBA', (int(count * CHUNK * D), int(len(rows) * T * D)))
+    for i in range(count): whole.paste(Image.open(folder / f'{i}.webp').convert('RGBA'), (int(i * CHUNK * D), 0))
+    (folder / 'map.json').write_text(json.dumps(dict(hash=digest, chunks=count, density=D, lights=lights), separators=(',', ':'))); card(name, LOOKS[name], whole, len(rows), rows)
     print(name, count, 'chunks', sum(f.stat().st_size for f in folder.iterdir()) // 1024, 'KB', len(lights), 'lights', flush=True)
 
 
@@ -373,18 +440,18 @@ CARD_AT = {'01-village': 12, '02-snowfall': 38, '03-river': 14, '04-abandoned': 
 
 def scene_shot(name, L, whole, H, tx, vw=480, vh=270, hero=('player', 'idle0')):
     """A still of the finished level, for cards and icons."""
-    out = Image.new('RGBA', (vw * D, vh * D)); base = max(0, H * T - vh) if H <= 17 else 12 * T
+    Q = 2; out = Image.new('RGBA', (vw * Q, vh * Q)); base = max(0, H * T - vh) if H <= 17 else 12 * T
     for i in range(4):
-        lay = Image.open(ASSETS / f'scenery/{L["scene"]}_{i}.webp').convert('RGBA'); out.alpha_composite(lay.crop((200 * i, lay.height - vh * D, 200 * i + vw * D, lay.height)))
-    out.alpha_composite(whole.crop((tx * T * D, base * D, (tx * T + vw) * D, (base + vh) * D))); return out
+        lay = Image.open(ASSETS / f'scenery/{L["scene"]}_{i}.webp').convert('RGBA'); out.alpha_composite(lay.crop((200 * i, lay.height - vh * Q, 200 * i + vw * Q, lay.height)))
+    out.alpha_composite(whole.crop((int(tx * T * D), int(base * D), int((tx * T + vw) * D), int((base + vh) * D))).resize((vw * Q, vh * Q), Image.LANCZOS)); return out
 
 
 def card(name, L, whole, H, rows): p = ASSETS / f'ui/cards/{name}.webp'; p.parent.mkdir(parents=True, exist_ok=True); scene_shot(name, L, whole, H, CARD_AT[name]).crop((160, 20, 960, 540)).resize((400, 260), Image.LANCZOS).convert('RGB').save(p, quality=82)
 
 
 if __name__ == '__main__':
-    with Pool(7) as pool:
+    with Pool(4) as pool:
         plans = pool.map(plan, sys.argv[1:] or list(LOOKS), chunksize=1)
-        near = lambda items, i: [t for t in items if t[1] + t[0].width > i * CHUNK * D and t[1] < (i + 1) * CHUNK * D]
-        pool.starmap(paint_chunk, [(n, rows, i, near(b, i), near(f, i)) for n, _, rows, b, f, _ in plans for i in range(chunks(rows))], chunksize=1)
+        near = lambda n, items, i: [t for t in items if t[1] + t[0].width > i * CHUNK * D_of(n) and t[1] < (i + 1) * CHUNK * D_of(n)]
+        pool.starmap(paint_chunk, [(n, rows, i, near(n, b, i), near(n, f, i)) for n, _, rows, b, f, _ in plans for i in range(chunks(rows))], chunksize=1)
         pool.starmap(finish, [(n, h, rows, ls) for n, h, rows, _, _, ls in plans], chunksize=1)

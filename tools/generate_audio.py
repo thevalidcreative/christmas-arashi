@@ -264,13 +264,30 @@ def ending_music():
     save('music-ending', room(buf, .4, True), .58)
 
 
+def powers():
+    """Sounds of the newer moves: air, steel, ice and a low thump under each so they feel strong."""
+    ring = lambda f, sec, g=1: g * sum(np.sin(2 * np.pi * f * r * T(sec)) * np.exp(-T(sec) * d) for r, d in ((1, 5), (2.76, 8), (5.4, 13), (8.9, 20)))
+    t = T(.34); save('dash', noise(.34, 500, 7000) * np.sin(np.pi * np.minimum(1, t / .3) ** .55) ** 2 + .7 * sweep(t, 190, 55, .5) * env(t, .003, .07) + .2 * sweep(t, 900, 2600) * env(t, .02, .06), .6)
+    t = T(.16); save('wallGrab', noise(.16, 900, 5200) * env(t, .002, .035) + .5 * sweep(t, 160, 90) * env(t, .001, .03), .4)
+    t = T(.24); save('wallJump', noise(.24, 400, 3600) * env(t, .002, .05) + .6 * sweep(t, 180, 460, .7) * env(t, .004, .07), .5)
+    x = np.zeros(int(1.1 * SR)); t = T(.5); add(x, noise(.5, 1500, 11000) * env(t, .001, .07), 0, 1.0); add(x, sweep(t, 230, 42, .5) * env(t, .001, .15), .015, 1.5); add(x, ring(1980, .9), .01, .5); add(x, ring(2960, .7), .03, .3); save('execute', room(x, .35), .85)
+    x = np.zeros(int(.8 * SR)); t = T(.4); add(x, noise(.4, 2200, 9000) * env(t, .001, .05), 0); add(x, sweep(t, 180, 48, .5) * env(t, .001, .12), .01, 1.3); add(x, ring(1480, .6), .02, .35); save('silent', room(x, .3), .75)
+    x = np.zeros(int(1.3 * SR)); t = T(.9); add(x, noise(.9, 300, 3800) * np.sin(np.pi * t / .9) ** 3, 0, .8)
+    for i, n in enumerate(('B5', 'G5', 'E5', 'B4')): add(x, bell(freq(n), .8), .05 + i * .07, .32)
+    save('cloak', room(x, .5), .5)
+    x = np.zeros(int(2.4 * SR)); t = T(2); add(x, noise(2, 200, 6000) * np.minimum(1, t / .05) * np.exp(-t / .6), 0, 1.0); add(x, sweep(T(1), 150, 32, .6) * env(T(1), .002, .3), 0, 1.6)
+    for i in range(16): add(x, bell(rng.uniform(1800, 5600), .5), .04 + i * .045, .2)
+    save('storm', room(x, .5), .85)
+    x = np.zeros(int(.8 * SR)); add(x, drum(44, .6, .8), 0, 1.4); add(x, ring(310, .7), 0, .4); add(x, noise(.4, 1200, 7000) * env(T(.4), .001, .07), .01, .4); save('crush', x, .7)
+
+
 def job(i):
     """Each piece has its own noise seed, so pieces can be made in parallel and still repeat exactly."""
     global rng
     rng = np.random.default_rng(25 + i); JOBS[i]()
 
 
-JOBS = (effects, more_effects, ambience, level_music, menu_music, frost_music, dark_music, boss_music, ending_music)
+JOBS = (effects, more_effects, ambience, level_music, menu_music, frost_music, dark_music, boss_music, ending_music, powers)
 
 if __name__ == '__main__':
     from multiprocessing import Pool

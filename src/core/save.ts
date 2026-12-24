@@ -1,4 +1,7 @@
 /** Saved progress and settings. Reading never throws: bad data falls back to defaults. */
+import type { Skill } from '../logic/PlayerController.ts';
+import { SKILLS } from '../config/skills.ts';
+
 export type Quality = 'auto' | 'high' | 'low';
 export interface Settings { music: number; sfx: number; quality: Quality; vibration: boolean; buttonSize: number }
 export interface LevelRecord { stars: number; gifts: number; totalGifts: number; seconds: number; score: number }
@@ -8,6 +11,8 @@ export interface SaveData {
   unlocked: number;
   levels: Record<string, LevelRecord>;
   settings: Settings;
+  /** Learned with stars. */
+  skills: Skill[];
   /** The install hint was closed; do not show it again by itself. */
   installHintSeen: boolean;
 }
@@ -18,7 +23,7 @@ const OLD_AUDIO_KEY = 'christmas-arashi-audio';
 const VERSION = 1;
 
 const defaults = (): SaveData => ({
-  version: VERSION, unlocked: 1, levels: {}, installHintSeen: false,
+  version: VERSION, unlocked: 1, levels: {}, skills: [], installHintSeen: false,
   settings: { music: 0.7, sfx: 0.9, quality: 'auto', vibration: true, buttonSize: 1 },
 });
 
@@ -51,6 +56,8 @@ export function readSave(text: string | null, oldAudio: string | null = null): S
       };
     }
   }
+  // Skills cost stars; keep only what the earned stars can pay for.
+  if (Array.isArray(raw.skills)) for (const { id } of SKILLS) if (raw.skills.includes(id)) learn(save, id);
   if (isObject(raw.settings)) {
     const s = raw.settings, d = save.settings;
     save.settings = {
@@ -60,6 +67,16 @@ export function readSave(text: string | null, oldAudio: string | null = null): S
     };
   }
   return save;
+}
+
+const costOf = (id: Skill) => SKILLS.find((s) => s.id === id)?.cost ?? 0;
+export const starsEarned = (save: SaveData) => Object.values(save.levels).reduce((n, r) => n + r.stars, 0);
+/** Stars not yet spent on skills. */
+export const starsLeft = (save: SaveData) => starsEarned(save) - save.skills.reduce((n, id) => n + costOf(id), 0);
+export function learn(save: SaveData, id: Skill): boolean {
+  if (save.skills.includes(id) || starsLeft(save) < costOf(id)) return false;
+  save.skills.push(id);
+  return true;
 }
 
 /** Keep the best of each number across attempts. */
@@ -83,7 +100,7 @@ class SaveStore {
   write() {
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.data)); } catch { /* Progress lasts until the page closes. */ }
   }
-  clearProgress() { this.data.unlocked = 1; this.data.levels = {}; this.write(); }
+  clearProgress() { this.data.unlocked = 1; this.data.levels = {}; this.data.skills = []; this.write(); }
 }
 
 let store: SaveStore | null = null;

@@ -10,6 +10,9 @@ const BINDINGS = {
   jump: [KeyCodes.SPACE, KeyCodes.UP, KeyCodes.W],
   attack: [KeyCodes.J, KeyCodes.X],
   throw: [KeyCodes.K, KeyCodes.C],
+  dash: [KeyCodes.L, KeyCodes.SHIFT, KeyCodes.V],
+  cloak: [KeyCodes.Q, KeyCodes.U],
+  storm: [KeyCodes.E, KeyCodes.I],
 };
 
 export type Action = keyof typeof BINDINGS;
@@ -21,10 +24,10 @@ export type Action = keyof typeof BINDINGS;
  */
 export class PlayerInput {
   private readonly held: Record<Action, Set<string>> = {
-    left: new Set(), right: new Set(), jump: new Set(), attack: new Set(), throw: new Set(),
+    left: new Set(), right: new Set(), jump: new Set(), attack: new Set(), throw: new Set(), dash: new Set(), cloak: new Set(), storm: new Set(),
   };
   private readonly pressed = new Set<Action>();
-  private readonly intent: PlayerIntent = { moveX: 0, jumpPressed: false, jumpHeld: false, attackPressed: false, throwPressed: false };
+  private readonly intent: PlayerIntent = { moveX: 0, jumpPressed: false, jumpHeld: false, attackPressed: false, throwPressed: false, dashPressed: false, cloakPressed: false, stormPressed: false };
   private lastDirection: -1 | 1 = 1;
 
   constructor(scene: Phaser.Scene) {
@@ -84,6 +87,9 @@ export class PlayerInput {
     intent.jumpHeld = this.held.jump.size > 0;
     intent.attackPressed = this.pressed.has('attack');
     intent.throwPressed = this.pressed.has('throw');
+    intent.dashPressed = this.pressed.has('dash');
+    intent.cloakPressed = this.pressed.has('cloak');
+    intent.stormPressed = this.pressed.has('storm');
     this.pressed.clear();
     return intent;
   }

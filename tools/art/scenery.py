@@ -27,17 +27,17 @@ class Shapes(Pen):
 
 
 # ---------- Silhouettes ----------
-def pine(q, x, base, h, seed, fill=255):
-    r = np.random.default_rng(seed); q.limb((x, base + 4), (x, base - h * .8), h * .022, h * .008, fill); n = int(9 + h / 14); lean = r.uniform(-.02, .02) * h
+def pine(q, x, base, h, seed, fill=255, snow=None):
+    """A fir with drooping boughs. `snow` is a second set of shapes for what has settled on them."""
+    r = np.random.default_rng(seed); q.limb((x, base + 4), (x, base - h * .84), h * .02, h * .006, fill); n = int(10 + h / 12); lean = r.uniform(-.02, .02) * h
     for i in range(n):
-        t = i / (n - 1); y = base - h * .1 - (1 - t) * h * .86; w = h * (.035 + .2 * t ** .85); cx = x + lean * (1 - t)
-        pts = [(cx, y - h * .09)]
-        m = 5
+        t = i / (n - 1); y = base - h * .07 - (1 - t) * h * .9; w = h * (.03 + .205 * t ** .82); cx = x + lean * (1 - t)
         for s in (1, -1):
-            edge = [(cx + s * w * (j / m) * r.uniform(.9, 1.1), y + h * (.012 + .05 * (j / m) ** 1.4) + (h * .016 if j % 2 else 0)) for j in range(1, m + 1)]
-            pts += edge if s > 0 else []
-            if s < 0: left = edge[::-1]
-        q.poly(*pts, (cx, y + h * .03), *left, fill=fill)
+            reach = w * r.uniform(.8, 1.12); dy = h * (.028 + .03 * t) * r.uniform(.8, 1.25); teeth = 3 if h < 90 else 5; under = []
+            for k in range(teeth): u = 1 - (k + .5) / teeth; under += [(cx + s * reach * (u + .05), y + dy * u ** 1.3 + h * .008), (cx + s * reach * (u - .05), y + dy * u ** 1.3 + h * r.uniform(.022, .04))]
+            q.poly((cx, y - h * .055), (cx + s * reach * .5, y + dy * .28 - h * .012), (cx + s * reach, y + dy), *under, (cx, y + h * .035), fill=fill)
+            if snow is not None and r.random() < .72:
+                snow.off = q.off; a = r.uniform(.2, .5); b = r.uniform(.72, 1.0); snow.path([(cx + s * reach * u, y + dy * u ** 1.5 - h * .008) for u in (a, (a + b) / 2, b)], [h * .003, h * .0095, h * .003])
 
 
 def dead_tree(q, x, base, h, seed, fill=255):
@@ -84,19 +84,21 @@ def layer(mask, col, fog, fog_y=(170, 300), rim=(150, 190, 250), rim_a=.5, snow=
     if soft: mask = blur(mask, soft * D)
     b = blur(mask, 1.1 * D); gy, gx = np.gradient(b); lit = np.clip((gx * .5 + gy * .86) * 1.1 * D * 2.2, 0, 1)
     c = C(*col) * (1 + tex * 2 * (fbm(X, Y, seed, 32, 5, .6, W) - .5))[..., None]; c = lerp(c, C(*rim), (lit * rim_a)[..., None])
-    if snow:
-        n = fbm(X, Y, seed + 4, 16, 3, .5, W); k = int((2 + snow * 3) * D); up = np.clip(mask - np.roll(mask, k, 0), 0, 1); up[:k] = 0
-        c = lerp(c, C(*rim) * .92, (smooth(.35, .75, up * (.55 + .7 * n)) * min(1, snow))[..., None])
+    if snow is not None and not np.isscalar(snow): c = lerp(c, C(*rim) * .94, np.clip(blur(snow, .5 * D) * .85, 0, 1)[..., None])
+    elif snow:
+        n = fbm(X, Y, seed + 4, 32, 4, .5, W); k = int((2 + snow * 2.4) * D); up = np.clip(mask - np.roll(mask, k, 0), 0, 1); up[:k] = 0; up = blur(up * smooth(.32, .62, n), .7 * D)
+        c = lerp(c, C(*rim) * .92, (np.clip(up * 1.15, 0, 1) * min(1, snow) * .9)[..., None])
     f = smooth(*fog_y, Y + 26 * (fbm(X, Y, seed + 9, 128, 4, .5, W) - .5)) * fog_a
     return lerp(c, C(*fog), f[..., None]), mask
 
 
 def mountains(line, col, snowc, fog, seed, fog_y=(150, 285), sun=1.0):
-    depth = Y - line[None]; mask = smooth(-.5, .5, depth)
-    n = fbm(X + depth * .55, Y * .8, seed, 64, 6, .55, W, True); m = fbm(X - depth * .8, Y, seed + 5, 32, 5, .55, W, True); lit = smooth(.42, .72, n * .65 + m * .35)
-    gully = smooth(.35, .75, fbm(X * 1 + depth * .3, Y * .35, seed + 8, 32, 5, .6, W)); cover = smooth(70, 0, depth - 60 * gully)
-    c = lerp(C(*col) * .72, C(*col) * 1.5, lit[..., None]); c = lerp(c, lerp(C(*snowc) * .45, C(*snowc) * sun, lit[..., None]), (cover * .9)[..., None])
-    f = smooth(*fog_y, Y); return lerp(c, C(*fog), f[..., None]), mask
+    """Peaks modelled as a height field and lit from the upper left, so ridges and gullies read as solid rock."""
+    depth = Y - line[None]; mask = smooth(-.6, .6, depth); xx = X + depth * .42
+    h = fbm(xx, Y * .62, seed, 128, 7, .56, W, True) * 1.0 + fbm(X - depth * .5, Y * .8, seed + 5, 32, 5, .55, W, True) * .3; gy, gx = np.gradient(blur(h / 1.3, .7 * D)); slope = np.clip((gx * .8 + gy * .5) * D * 34, -1.2, 1.2); ao = smooth(.25, .62, h / 1.3)
+    light = np.clip(.5 + .5 * slope, 0, 1); hold = smooth(.75, -.35, slope * .5 + smooth(20, 95, depth) + (fbm(X, Y, seed + 8, 32, 4, .5, W) - .5) * .9)
+    c = lerp(C(*col) * .55, C(*col) * 1.5, (light * ao)[..., None]); lit = lerp(C(*snowc) * C(.36, .44, .62), C(*snowc) * sun, (light ** .85 * (.55 + .45 * ao))[..., None]); c = lerp(c, lit, (hold * .92)[..., None])
+    edge = np.exp(-(depth / 1.3) ** 2); c = lerp(c, np.minimum(C(*snowc) * 1.08, 255), (edge * .5)[..., None]); f = smooth(*fog_y, Y + 18 * (fbm(X, Y, seed + 12, 128, 3, .5, W) - .5)); return lerp(c, C(*fog), f[..., None]), mask
 
 
 def windows_on(c, boxes, col=(255, 190, 96), a=1.0):
@@ -130,15 +132,24 @@ def sky(top, mid, low, seed, moon=None, stars=1.0, cloud=((60, 76, 120), .5), gl
 def scatter(seed, n, jitter=.7): r = np.random.default_rng(seed); return [((i + r.uniform(0, jitter)) * W / n, r.random(), int(r.integers(1 << 30))) for i in range(n)]
 
 
+def drifts(c, m, base, col, fog, rim, seed, snowy=1.0):
+    """Rolling snow at the foot of a layer, so it never ends in a ruled line."""
+    line = base + 7 - 15 * (fbm(X[0], X[0] * 0 + 7, seed + 40, 256, 5, .5, W)); d = Y - line[None]; k = smooth(-.6, .6, d); bright = lerp(C(*col), C(*rim), .5 if snowy else .12)
+    s = lerp(bright, lerp(C(*col), C(*fog), .55), smooth(0, 34, d + 10 * (fbm(X, Y * 3, seed + 41, 64, 4, .5, W) - .5))[..., None]); s = lerp(s, C(*rim), (np.exp(-(d / 1.1) ** 2) * .55)[..., None]); return lerp(c, s, k[..., None]), np.maximum(m, k)
+
+
 def forest(seed, n, base, hs, col, fog, rim, dead=0.0, **k):
-    q = Shapes()
-    for x, u, s in scatter(seed, n, 1.1): q.wrap(dead_tree if (s % 100) / 100 < dead else pine, x, base + (s % 13) - 4, lerp(*hs, u), s)
-    q.wrap(lambda p: p.poly((0, base + 2), (W, base + 2), (W, H), (0, H))); return layer(q.array(), col, fog, rim=rim, seed=seed, **k)
+    q, top = Shapes(), Shapes(); snowy = k.pop('snow', 0)
+    for x, u, s in scatter(seed, n, 1.1):
+        y = base + (s % 13) - 4
+        if (s % 100) / 100 < dead: q.wrap(dead_tree, x, y, lerp(*hs, u), s)
+        else: q.wrap(pine, x, y, lerp(*hs, u), s, 255, top if snowy else None)
+    c, m = layer(q.array(), col, fog, rim=rim, seed=seed, snow=top.array() * min(1, snowy) if snowy else 0, **k); return drifts(c, m, base, col, fog, rim, seed, snowy)
 
 
 def buildings(fn, seed, n, base, col, fog, rim, lamp=(255, 184, 92), extra=None, lamp_a=1.0, **k):
     q = Shapes(); win = []; fn(q, win, scatter(seed, n))
-    q.wrap(lambda p: p.poly((0, base), (W, base), (W, H), (0, H))); c, m = layer(q.array(), col, fog, rim=rim, seed=seed, **k); return windows_on(c, win, lamp, lamp_a), m
+    snowy = k.get('snow', 0); c, m = layer(q.array(), col, fog, rim=rim, seed=seed, **k); c = windows_on(c, win, lamp, lamp_a); return drifts(c, m, base - 2, col, fog, rim, seed, snowy)
 
 
 def town(base, ws, hs, ruined=False):
@@ -207,6 +218,11 @@ def shafts(c, col, seed, a=.3, slope=.7):
     n = smooth(.5, .8, fbm(X - Y * slope, X * 0, seed, 64, 4, .6, W)) * smooth(300, 40, Y); return c + (n * a)[..., None] * C(*col)
 
 
+def shine(l, col, seed, a=.24):
+    """Moonlight falling between the trees."""
+    c, m = l; return shafts(c, col, seed, a, .55), m
+
+
 def fore(kind, seed, col=(7, 9, 20)):
     """Near, out-of-focus shapes along the bottom of the screen."""
     q = Shapes(1); r = np.random.default_rng(seed)
@@ -215,17 +231,33 @@ def fore(kind, seed, col=(7, 9, 20)):
         if kind == 'pine': q.wrap(pine, x, H + 34, 60 + 22 * u, s)
         if kind == 'thorn': q.wrap(dead_tree, x, H + 6, 34 + 22 * u, s)
         if kind == 'spike': q.wrap(lambda p: p.poly((x - 5, H + 5), (x, H - 22 - 26 * u), (x + 5, H + 5)))
-    ground = smooth(-1, 1, Y - (H - 9 - 9 * fbm(X[0], X[0] * 0, seed, 64, 4, .5, W))[None]); m = blur(np.maximum(q.array(), ground), 1.5 * D); return np.broadcast_to(C(*col), m.shape + (3,)), m
+    if kind in ('pine', 'thorn'): # Boughs leaning in from above
+        for x, u, s in scatter(seed + 5, 5, 1):
+            rr = np.random.default_rng(s); a0 = rr.uniform(-62, 62)
+            pts, a = [(x, -9)], a0
+            for i in range(9): a *= .88; pts.append(step(pts[-1], (34 + 40 * u) / 9, a))
+            def bough(p):
+                p.path(pts, [2.4 - i * .24 for i in range(10)])
+                for i in range(1, 10):
+                    rn = np.random.default_rng(s + i)
+                    for d in (-1, 1):
+                        for f in ((.0, .5) if kind == 'pine' else (.0,)):
+                            q0 = (lerp(pts[i - 1][0], pts[i][0], f), lerp(pts[i - 1][1], pts[i][1], f)); n = (13 - i) * (1.0 if kind == 'pine' else 1.5) * rn.uniform(.8, 1.2)
+                            if kind == 'pine' or rn.random() < .55: p.path([q0, step(q0, n, a0 * .5 + d * rn.uniform(34, 52)), step(step(q0, n, a0 * .5 + d * 42), n * .5, d * 14)], [1.3, .9, .15] if kind == 'pine' else [.9, .5, .1])
+            q.wrap(bough)
+    if kind in ('rock', 'spike'):
+        for x, u, s in scatter(seed + 5, 9, 1): q.wrap(lambda p: p.path([(x, -4), (x + 1, 8 + 12 * u), (x, 16 + 30 * u)], [6 + 4 * u, 3 + 2 * u, .3]))
+    ground = smooth(-1, 1, Y - (H - 7 - 8 * fbm(X[0], X[0] * 0, seed, 64, 4, .5, W))[None]); m = blur(np.maximum(q.array(), ground), 2.1 * D); return np.broadcast_to(C(*col), m.shape + (3,)), m
 
 
 N, ICE = (150, 190, 250), (170, 226, 255)
 THEMES = {
     'village': lambda: [sky((8, 14, 38), (26, 46, 92), (92, 112, 158), 3, (720, 62, 21, (246, 236, 214)), 1, ((62, 82, 132), .5), ((90, 70, 60), 214, 44)),
                         mountains(ridge(172, 92, 11), (44, 62, 104), (186, 206, 244), (88, 108, 156), 11), buildings(town(226, (38, 66), (20, 34)), 21, 11, 226, (30, 40, 72), (66, 84, 130), N, snow=1, fog_y=(212, 310)),
-                        forest(31, 24, 252, (58, 128), (13, 21, 42), (38, 54, 92), N, snow=.8, fog_y=(228, 330)), fore('pine', 1)],
+                        forest(31, 19, 252, (58, 128), (20, 32, 60), (44, 62, 104), (128, 166, 228), snow=.7, fog_y=(216, 320)), fore('pine', 1)],
     'snowfall': lambda: [sky((9, 18, 42), (34, 62, 102), (128, 152, 184), 5, (300, 74, 26, (228, 238, 255)), .5, ((110, 132, 170), .7)),
-                         forest(41, 40, 236, (90, 172), (74, 100, 140), (128, 152, 184), (190, 214, 246), snow=.8, fog_y=(120, 262)), forest(43, 26, 250, (130, 220), (36, 56, 90), (92, 118, 156), (166, 196, 240), snow=.9, fog_y=(150, 300)),
-                         forest(47, 14, 268, (190, 280), (13, 23, 44), (42, 62, 98), N, snow=.9, fog_y=(200, 340)), fore('pine', 2)],
+                         shine(forest(41, 34, 236, (90, 172), (88, 116, 156), (134, 158, 190), (176, 200, 234), snow=.55, fog_y=(110, 262)), (210, 228, 255), 41), shine(forest(43, 20, 250, (130, 220), (48, 72, 110), (98, 124, 162), (150, 180, 226), snow=.7, fog_y=(140, 300)), (190, 214, 255), 43, .16),
+                         forest(47, 9, 268, (190, 280), (19, 32, 58), (46, 68, 106), (92, 126, 186), snow=.5, fog_y=(190, 330)), fore('pine', 2)],
     'river': lambda: [sky((12, 24, 62), (52, 88, 138), (196, 176, 170), 7, (560, 128, 15, (255, 226, 180)), .6, ((150, 140, 170), .5), ((120, 74, 44), 190, 36), (((40, 150, 130), 84),)),
                       mountains(ridge(176, 116, 13), (62, 88, 132), (214, 226, 248), (170, 170, 190), 13), river_ice(), forest(53, 18, 258, (44, 108), (15, 31, 54), (54, 86, 122), ICE, snow=.9, fog_y=(226, 330)), fore('rock', 3)],
     'abandoned': lambda: [sky((10, 14, 26), (34, 44, 62), (104, 108, 116), 9, (430, 84, 34, (222, 220, 196)), .4, ((70, 76, 92), .8)),
@@ -237,7 +269,7 @@ THEMES = {
                           mountains(ridge(150, 150, 17), (70, 92, 142), (206, 220, 250), (150, 170, 208), 17, (130, 270)), mountains(ridge(196, 136, 19), (44, 62, 106), (178, 200, 242), (112, 134, 182), 19, (170, 300)),
                           mountains(ridge(246, 110, 23, 128), (20, 30, 58), (128, 156, 210), (62, 82, 130), 23, (220, 330)), fore('rock', 6)],
     'shadow': lambda: [sky((5, 8, 20), (20, 24, 52), (62, 52, 88), 13, (640, 70, 24, (190, 176, 226)), .3, ((40, 38, 70), .9)),
-                       forest(81, 30, 236, (120, 210), (46, 44, 78), (62, 54, 92), (120, 116, 178), dead=.7, fog_y=(110, 260)), forest(83, 18, 252, (170, 260), (22, 22, 44), (44, 40, 72), (100, 100, 164), dead=.8, fog_y=(160, 310)),
+                       shine(forest(81, 24, 236, (120, 210), (58, 54, 96), (74, 64, 108), (120, 116, 178), dead=.7, fog_y=(100, 260)), (170, 150, 235), 81, .3), forest(83, 18, 252, (170, 260), (22, 22, 44), (44, 40, 72), (100, 100, 164), dead=.8, fog_y=(160, 310)),
                        eyes(forest(87, 9, 270, (210, 290), (7, 8, 19), (24, 22, 44), (78, 80, 140), dead=.9, fog_y=(220, 350))), fore('thorn', 7, (3, 4, 11))],
     'fortress': lambda: [sky((9, 11, 32), (38, 36, 80), (150, 92, 98), 15, (250, 60, 20, (255, 222, 196)), .7, ((86, 64, 106), .7), ((130, 58, 34), 206, 40)),
                          mountains(ridge(190, 90, 29), (60, 52, 92), (170, 160, 204), (128, 86, 104), 29), buildings(castle(238, (26, 42), (70, 140)), 91, 8, 238, (40, 32, 62), (96, 62, 86), (214, 170, 196), snow=.9, fog_y=(190, 310)),
@@ -281,7 +313,7 @@ def paint(name):
 
 
 if __name__ == '__main__':
-    with Pool(6) as pool: shots = pool.map(paint, sys.argv[1:] or list(THEMES), chunksize=1)
+    with Pool(4) as pool: shots = pool.map(paint, sys.argv[1:] or list(THEMES), chunksize=1)
     if '--' not in sys.argv:
         import os
         if os.environ.get('PREVIEW'):

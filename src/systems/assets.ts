@@ -8,7 +8,7 @@ import { SOUNDS, audioOf } from './Audio.ts';
 const LAYERS = 5;
 /** The painted ground is cut into pieces this many units wide. */
 export const GROUND_CHUNK = 512;
-export interface GroundArt { hash: string; chunks: number; lights: [x: number, y: number, tint: number, size: number][] }
+export interface GroundArt { hash: string; chunks: number; density: number; lights: [x: number, y: number, tint: number, size: number][] }
 
 export const sceneryKey = (scenery: string, layer: number) => `scenery-${scenery}-${layer}`;
 export const groundKey = (id: string, chunk: number) => `ground-${id}-${chunk}`;
@@ -24,7 +24,7 @@ export function loadAtlas(loader: Phaser.Loader.LoaderPlugin, key: string, path:
 export function queueCommon(loader: Phaser.Loader.LoaderPlugin) {
   loadAtlas(loader, 'ui', 'ui/ui');
   loadAtlas(loader, 'fx', 'fx/fx');
-  loadAtlas(loader, 'player', 'chars/player');
+  loadAtlas(loader, 'cast', 'chars/cast');
   loadAtlas(loader, 'hero', 'ui/hero');
   for (const name of ['logo', 'button', 'buttonHot', 'panel', 'card']) loader.image(name, `assets/ui/${name}.webp`);
   for (const name of ['vignette', 'dark', 'fog']) loader.image(name, `assets/fx/${name}.webp`);
@@ -45,7 +45,7 @@ export function queueMusic(loader: Phaser.Loader.LoaderPlugin, key: string) {
 }
 
 const WHO: Partial<Record<SpawnKind, CharacterKey>> = {
-  guard: 'guard', snowman: 'snowman', elf: 'elf', sentinel: 'sentinel', brute: 'brute', wisp: 'wisp', king: 'king',
+  snowman: 'snowman', wisp: 'wisp',
 };
 
 /** Only what this level shows. */
@@ -86,6 +86,5 @@ export function registerAnims(scene: Phaser.Scene) {
     if (!scene.textures.exists(who)) continue;
     for (const [name, a] of Object.entries(art.anims)) add(`${who}-${name}`, who, name, a.frames, a.fps, a.loop);
   }
-  add('hero-idle', 'hero', 'idle', 12, 9, true);
   for (const [name, fps] of Object.entries(EFFECTS)) add(`fx-${name}`, 'fx', name, 6, fps, name === 'flame');
 }

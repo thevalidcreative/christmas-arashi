@@ -117,6 +117,17 @@ def fbm(x, y, seed, scale, octaves=5, gain=.5, period=None, ridged=False):
     return total / norm
 
 
+def stones(x, y, seed, w, h):
+    """Irregular blocks (a jittered cell pattern). Returns a random tone per block, the distance to its edge, and the offset from its centre."""
+    u, v = x / w, y / h; cx, cy = np.floor(u).astype('int64'), np.floor(v).astype('int64'); best = np.full(x.shape, 9., 'float32'); second = best.copy(); tone = np.zeros(x.shape, 'float32'); ox, oy = tone.copy(), tone.copy()
+    def rnd(a, b, k): n = (a * 374761393 + b * 668265263 + (seed + k) * 1442695041) & 0xffffffff; n = ((n ^ (n >> 13)) * 1274126177) & 0xffffffff; return (((n ^ (n >> 16)) & 0xffff) / 65535).astype('float32')
+    for j in (-1, 0, 1):
+        for i in (-1, 0, 1):
+            a, b = cx + i, cy + j; dx, dy = (a + .12 + .76 * rnd(a, b, 1) - u).astype('float32'), (b + .12 + .76 * rnd(a, b, 2) - v).astype('float32'); d = np.abs(dx) ** 1.5 + np.abs(dy) ** 1.5; near = d < best
+            second = np.where(near, best, np.minimum(second, d)); tone = np.where(near, rnd(a, b, 3), tone); ox, oy = np.where(near, dx, ox), np.where(near, dy, oy); best = np.where(near, d, best)
+    return tone, second - best, ox, oy
+
+
 def pack(frames, name, width=2048, quality=88):
     """Trim frames and write name.webp plus a Phaser JSON atlas. frames: {key: (image, density)}."""
     items = []

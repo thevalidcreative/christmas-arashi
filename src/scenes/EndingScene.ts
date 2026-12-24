@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { CHARACTERS, HERO_DENSITY } from '../config/art.ts';
+import { HeroFigure } from '../rig/HeroFigure.ts';
 import { saves } from '../core/save.ts';
 import { restartOnResize, useUnits, view } from '../core/view.ts';
 import { LEVELS } from '../levels/catalog.ts';
@@ -42,7 +42,7 @@ export class EndingScene extends Phaser.Scene {
     prop('treeLit', cx + 26, 2.3); glow(cx + 26, ground - 80, 2.1);
     prop('sack', cx - 52, 1.05); glow(cx - 52, ground - 34, 1.3);
     [-104, -20, 74, 98].forEach((dx, i) => prop(`gift${i % 3}`, cx + dx, 1.1));
-    this.add.sprite(cx - 12, ground + 3, 'hero').setOrigin(...CHARACTERS.player.origin).setScale(1.7 / HERO_DENSITY).setFlipX(true).setDepth(7).play('hero-idle');
+    new HeroFigure(this, cx - 12, ground + 3, 1.9, 7, { facing: -1, wind: 20 });
 
     const x = portrait ? w / 2 : w * 0.29, mid = portrait ? h * 0.79 : h / 2, wrap = portrait ? w - 40 : w * 0.46;
     const wash = this.add.graphics().setDepth(30);

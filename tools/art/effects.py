@@ -203,12 +203,71 @@ def bell():
     c.part(lambda q: (q.dot((m, 4), 3.4), q.dot((m, 4), 1.8, fill=0)), (150, 104, 48), (255, 236, 180), rim_w=.4); return c.done()
 
 
+def alert(lost=False):
+    """The mark over an enemy: ! when it sees you, ? when it gives up."""
+    c = Canvas(14, 20, D); col, rim = ((255, 206, 84), (255, 250, 214)) if not lost else ((150, 190, 240), (240, 250, 255)); c.flat(lambda q: q.dot((7, 9), 6, 8), (255, 120, 40) if not lost else (90, 150, 230), .35, soft=2)
+    if lost: shape = lambda q: (q.path([(3.6, 6), (4.6, 3.2), (7.4, 2.4), (10, 4.2), (9.8, 7), (7.4, 9), (7, 12)], [1.3] * 7), q.dot((7, 16), 1.6))
+    else: shape = lambda q: (q.poly((4.6, 2), (9.4, 2), (8.2, 12.4), (5.8, 12.4)), q.dot((7, 16), 1.7))
+    c.part(shape, col, rim, rim_w=.5, body=.5); return c.done()
+
+
+def target():
+    """Four hooked blades closing on the enemy a Speed Kill would strike."""
+    c = Canvas(52, 52, D); m = (26, 26); shape = lambda q: [q.curve([step(m, 23, a - 16), step(m, 23.6, a), step(m, 20.6, a + 22), step(m, 17.5, a + 6), step(m, 19.4, a - 6)]) for a in range(45, 405, 90)]
+    c.flat(shape, (255, 60, 40), .8, soft=1.6); c.part(shape, (236, 52, 48), (255, 232, 214), rim_w=.5, body=.5); return c.done()
+
+
+def saw():
+    """A snowflake of steel."""
+    c = Canvas(30, 30, D); m = (15, 15); c.part(lambda q: q.poly(*[step(m, 13.6 if i % 2 == 0 else 9.6, i * 15 + (9 if i % 2 == 0 else 0)) for i in range(24)]), (110, 130, 166), (255, 255, 255), rim_w=.55, body=.7, grain=.05)
+    c.part(lambda q: q.dot(m, 9), (46, 56, 84), (150, 180, 226), rim_w=.4, rim_a=.6)
+    for a in range(0, 360, 60): c.part(lambda q: (q.limb(m, step(m, 8, a), .8, .6), [q.limb(step(m, 4.8, a), step(step(m, 4.8, a), 2.8, a + s), .5, .3) for s in (-52, 52)]), (178, 208, 244), (255, 255, 255), rim_w=.3)
+    c.part(lambda q: q.dot(m, 2.3), (196, 146, 72), (255, 242, 196), rim_w=.4); return c.done()
+
+
+def rail():
+    c = Canvas(16, 4, D); c.flat(lambda q: q.poly((0, 1.1), (16, 1.1), (16, 2.9), (0, 2.9)), (24, 28, 44)); c.flat(lambda q: q.poly((0, 1.1), (16, 1.1), (16, 1.5), (0, 1.5)), (126, 146, 190), .9)
+    for x in (4, 12): c.flat(lambda q: q.dot((x, 2.1), .55), (140, 156, 196))
+    return c.done()
+
+
+def crusher():
+    """A great iron bell, frozen over, with teeth around its mouth."""
+    c = Canvas(36, 34, D); m = 18
+    for x in (6.5, 11, 15.6, 20.4, 25, 29.5): c.part(lambda q: q.poly((x - 2, 26), (x, 33), (x + 2, 26)), (150, 164, 196), (255, 255, 255), rim_w=.4, body=.8)
+    c.part(lambda q: q.curve([(m, 2.4), (m + 6.4, 4.2), (m + 9, 12), (m + 11, 20), (m + 15, 25.4), (m + 14.4, 28), (m, 29), (m - 14.4, 28), (m - 15, 25.4), (m - 11, 20), (m - 9, 12), (m - 6.4, 4.2)]), (62, 64, 88), (206, 222, 255), rim_w=.8, body=1.0, grain=.09, warm=((90, 50, 50), .4))
+    for y, w in ((22.4, 11.4), (10.4, 7.6)): c.part(lambda q: q.path([(m - w, y), (m, y + 1.5), (m + w, y)], [.85, 1, .85]), (176, 126, 62), (255, 238, 184), rim_w=.35)
+    c.part(lambda q: q.poly(*[step((m, 16.6), 3.4 if i % 2 == 0 else 1.4, i * 30) for i in range(12)]), (150, 204, 240), (255, 255, 255), rim_w=.3)
+    c.part(lambda q: q.curve([(m - 7, 5.4), (m - 4, 2), (m + 1, 1.2), (m + 6, 3), (m + 7.6, 6.4), (m + 4, 5.4), (m + 2, 8), (m - 2, 5.8), (m - 4.4, 8.4)]), (196, 212, 240), (255, 255, 255), rim_w=.5)
+    c.part(lambda q: (q.dot((m, 1.8), 2.2), q.dot((m, 1.8), 1, fill=0)), (90, 96, 122), (220, 230, 250), rim_w=.3); return c.done()
+
+
+def streak_cut(t):
+    """One long stroke straight through an enemy."""
+    x, y = field(96, 26); u = x / 96 + .5; head, tail = min(1, t * 2.6 + .3), max(0, t * 1.5 - .35); on = smooth(tail, tail + .16, u) * smooth(head, head - .05, u)
+    w = 5.5 * np.sin(np.pi * np.clip(u, .01, .99)) ** .8 * (1 - t) ** .8 + .25; v = np.exp(-(np.abs(y - 2.2 * np.sin(u * 3)) / w) ** 1.6) * on * (1 - t ** 3); return image(ramp(v * .9 + .22), np.maximum(v, blur(np.clip(v, 0, 1), 2 * D) * .8))
+
+
+def nova(t):
+    """A ring of frost racing outwards."""
+    x, y = field(130, 130, 2); r, a = np.hypot(x, y) / 65, np.arctan2(y, x); n = value_noise(a * 6 + 40, r * 5 + 9, 3, 1); R = .12 + .8 * (1 - (1 - t) ** 2.2)
+    v = np.exp(-((r - R) / (.055 * (1.2 - t))) ** 2) * (.6 + .7 * n) + smooth(R, 0, r) * (1 - t) ** 1.5 * .5 * n + np.abs(np.cos(a * 6)) ** 60 * smooth(R, R * .4, r) * (r < R) * .8 * (1 - t); v *= (1 - t ** 2.2) * smooth(1, .93, r)
+    return image(ramp(v * .8 + .1), np.clip(v, 0, 1))
+
+
+def dash_line(t):
+    x, y = field(80, 30); r = np.random.default_rng(5); v = np.zeros_like(x)
+    for i in range(9):
+        cy, x0, L = r.uniform(-11, 11), r.uniform(-34, 0), r.uniform(18, 44); u = (x - x0 + t * 26) / L; v += np.exp(-((y - cy) / r.uniform(.35, 1.0)) ** 2) * np.where((u > 0) & (u < 1), np.sin(np.pi * np.clip(u, 0, 1)) ** 1.3, 0)
+    v *= (1 - t) ** 1.2; return image(ramp(v * .7 + .1), v)
+
+
 if __name__ == '__main__':
     N = 6; f = {}
     for i in range(N):
-        t = i / N; f |= {f'slash{i}': slash(t), f'slashUp{i}': slash(t, True), f'claw{i}': slash(t, cold=False, size=74), f'burst{i}': burst(t, 5), f'frostBurst{i}': burst(t, 9, True), f'smoke{i}': smoke(t, 2), f'flame{i}': flame(t), f'wave{i}': wave(t)}
+        t = i / N; f |= {f'slash{i}': slash(t), f'slashUp{i}': slash(t, True), f'claw{i}': slash(t, cold=False, size=74), f'burst{i}': burst(t, 5), f'frostBurst{i}': burst(t, 9, True), f'smoke{i}': smoke(t, 2), f'flame{i}': flame(t), f'wave{i}': wave(t), f'streakCut{i}': streak_cut(t), f'nova{i}': nova(t).resize((195, 195), Image.LANCZOS), f'dashLine{i}': dash_line(t)}
     f |= {'glow': radial(96, 2.2), 'flake': radial(10, 1.1), 'dot': radial(10, .5), 'shard': shard(), 'emberShard': shard((190, 70, 40)), 'icicle': icicle(1), 'bauble': bauble(), 'chain': chain(),
           'gift0': gift((132, 24, 36), (70, 10, 24), (226, 176, 88), (255, 160, 140)), 'gift1': gift((34, 70, 122), (16, 34, 74), (214, 224, 244), (170, 206, 255)), 'gift2': gift((28, 86, 64), (12, 44, 38), (178, 36, 44), (160, 236, 190)),
           'star': star(), 'starEmpty': star(False), 'shuriken': shuriken(), 'snowball': snowball(), 'dart': dart(), 'treeDark': checkpoint(False), 'treeLit': checkpoint(True), 'sack': sack(), 'crate': crate(),
-          'raftIce': raft(48, True), 'raftWood': raft(48, False), 'vent': vent(), 'crumble': crumble(), 'streak': streak(), 'gate': gate(), 'bell': bell()}
+          'raftIce': raft(48, True), 'raftWood': raft(48, False), 'vent': vent(), 'crumble': crumble(), 'streak': streak(), 'gate': gate(), 'bell': bell(), 'alert': alert(), 'lost': alert(True), 'target': target(), 'saw': saw(), 'rail': rail(), 'crusher': crusher()}
     pack(f, 'fx/fx')

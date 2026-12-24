@@ -55,7 +55,9 @@ export class BossFight {
     if (this.active && body.left < arena.left + 12) { body.position.x = arena.left + 12; body.velocity.x = Math.max(0, body.velocity.x); body.updateCenter(); }
   }
 
-  syncView() { this.king.syncView(); for (const spirit of this.spirits) spirit.syncView(); }
+  syncView(deltaMs: number) { this.king.syncView(deltaMs); for (const spirit of this.spirits) spirit.syncView(); }
+
+  get foes() { return [this.king, ...this.spirits]; }
 
   /** The player fell; let them walk in again. */
   reset() {

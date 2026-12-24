@@ -24,8 +24,8 @@ export class CameraRig {
   /** Match the current screen. */
   fit() {
     const { world, scale } = view;
-    this.camera.setOrigin(0, 0).setZoom(scale)
-      .setViewport(world.x * scale, world.y * scale, Math.ceil(world.w * scale), Math.ceil(world.h * scale));
+    this.camera.setOrigin(0, 0).setZoom(scale * world.zoom)
+      .setViewport(world.x * scale, world.y * scale, Math.ceil(world.w * world.zoom * scale), Math.ceil(world.h * world.zoom * scale));
   }
 
   /** Highest the camera can be, for scenery that moves with the climb. */
@@ -57,5 +57,9 @@ export class CameraRig {
     return Math.min(lowest, Math.max(Math.min(0, lowest), y - h * 0.56));
   }
 
-  private apply() { this.camera.setScroll(this.x, this.y); }
+  private apply() {
+    // While the camera punches in, keep the middle of the view still.
+    const { world, scale } = view, spare = 1 - (world.zoom * scale) / this.camera.zoom;
+    this.camera.setScroll(this.x + (world.w * spare) / 2, this.y + (world.h * spare) / 2);
+  }
 }

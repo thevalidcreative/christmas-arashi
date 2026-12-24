@@ -11,6 +11,7 @@
  *   n  nutcracker sentinel  b  brute           w  frost wisp (flies)     K  the Krampus King
  *   i  falling icicle       o  swinging bauble (hangs from this tile)    f  frost vent
  *   H..h  raft moving between these two tiles  V..v  the same, up and down
+ *   S..) spinning blade on a rail between these two tiles            B  iron bell that drops from this tile
  *   l  lantern
  */
 export const TILE = 16;
@@ -20,7 +21,7 @@ export const RAFT_TILES = 3;
 const SPAWN_KINDS = {
   P: 'start', X: 'exit', C: 'checkpoint', '*': 'gift', c: 'crate',
   g: 'guard', s: 'snowman', e: 'elf', n: 'sentinel', b: 'brute', w: 'wisp', K: 'king',
-  i: 'icicle', o: 'bauble', f: 'vent', l: 'lantern', H: 'raftX', V: 'raftY',
+  i: 'icicle', o: 'bauble', f: 'vent', l: 'lantern', H: 'raftX', V: 'raftY', S: 'saw', B: 'crusher',
 } as const;
 
 export type SpawnKind = (typeof SPAWN_KINDS)[keyof typeof SPAWN_KINDS];
@@ -33,6 +34,7 @@ export class Level {
   readonly height: number;
   readonly spawns: Spawn[] = [];
   readonly rafts: Raft[] = [];
+  readonly saws: { x1: number; x2: number; y: number }[] = [];
   private readonly rows: string[];
 
   constructor(text: string) {
@@ -42,7 +44,7 @@ export class Level {
     this.rows.forEach((row, y) => {
       if (row.length !== this.width) throw new Error(`Level row ${y + 1} is ${row.length} wide, expected ${this.width}`);
       [...row].forEach((char, x) => {
-        if ('#~=%^.hv'.includes(char)) return;
+        if ('#~=%^.hv)'.includes(char)) return;
         const kind = SPAWN_KINDS[char as keyof typeof SPAWN_KINDS];
         if (!kind) throw new Error(`Unknown level character "${char}" at ${x + 1}, ${y + 1}`);
         this.spawns.push({ kind, x, y });
@@ -53,6 +55,11 @@ export class Level {
       const end = this.rows[y].indexOf('h', x);
       if (end < 0) throw new Error(`Raft at ${x + 1}, ${y + 1} has no end (h)`);
       this.rafts.push({ x1: x, y1: y, x2: end - RAFT_TILES + 1, y2: y });
+    }
+    for (const { x, y } of this.all('saw')) {
+      const end = this.rows[y].indexOf(')', x);
+      if (end < 0) throw new Error(`Blade at ${x + 1}, ${y + 1} has no end`);
+      this.saws.push({ x1: x, x2: end, y });
     }
     for (const { x, y } of this.all('raftY')) {
       const end = this.rows.findIndex((row, ty) => ty > y && row[x] === 'v');
@@ -80,6 +87,13 @@ export class Level {
     return this.solid(tx, ty) || this.platform(tx, ty);
   }
   solidAt(x: number, y: number) { return this.solid(Math.floor(x / TILE), Math.floor(y / TILE)); }
+
+  /** Which side of a body has wall enough to cling to, or 0. */
+  wallBeside(left: number, right: number, top: number, bottom: number): -1 | 0 | 1 {
+    const high = top + 5, low = bottom - 5;
+    if (this.solidAt(right + 1.5, high) && this.solidAt(right + 1.5, low) && right < this.width * TILE - 2) return 1;
+    return left > 2 && this.solidAt(left - 1.5, high) && this.solidAt(left - 1.5, low) ? -1 : 0;
+  }
 
   /** Pixel height of the first solid tile at or below a point. */
   floorBelow(x: number, y: number) {

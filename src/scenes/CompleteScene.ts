@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { CHARACTERS } from '../config/art.ts';
+import { HeroFigure } from '../rig/HeroFigure.ts';
 import { recordWin, saves } from '../core/save.ts';
 import { restartOnResize, useUnits, view } from '../core/view.ts';
 import { LEVELS } from '../levels/catalog.ts';
@@ -31,8 +31,7 @@ export class CompleteScene extends Phaser.Scene {
     text(this, tx, top + 41, info.name, { size: 12, colour: COLOUR.mist });
     flourish(this, tx, top + 55, 0.7);
     this.add.image(hx, top + 100, 'fx', 'glow').setTint(0xffb858).setAlpha(0.55).setScale(0.9);
-    const hero = this.add.sprite(hx, top + 134, 'player').setOrigin(...CHARACTERS.player.origin).setScale(2 / 3).play('player-attack2');
-    hero.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => hero.play('player-idle'));
+    new HeroFigure(this, hx, top + 138, 2.3, 1, { stance: { nu: 150, nh: 172, sword: 176, fu: -20, fh: 30 } });
 
     stars(this, tx, top + 82, 0, 1.2);
     stars(this, tx, top + 82, 3, 1.2).forEach((star, i) => {

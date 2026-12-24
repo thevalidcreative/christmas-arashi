@@ -83,7 +83,7 @@ export const KING = {
 export const SHOTS = {
   snowball: { speed: 150, radius: 5, life: 2.4, rise: 0.35 },
   dart: { speed: 235, radius: 3.5, life: 1.4, rise: 0.2 },
-  star: { speed: 330, radius: 5, life: 0.75, rise: 0 },
+  star: { speed: 330, radius: 5, life: 0.75, rise: 0.25 },
 } as const;
 export type ShotKind = keyof typeof SHOTS;
 
@@ -93,5 +93,7 @@ export const TRAPS = {
   vent: { offTime: 1.5, warnTime: 0.55, onTime: 1.0, height: 54, halfWidth: 7 },
   crumble: { shakeTime: 0.55, goneTime: 2.4 },
   raft: { speed: 46, pause: 0.5 },
+  saw: { speed: 62, radius: 9 },
+  crusher: { wait: 1.5, warn: 0.45, gravity: 1500, rest: 0.55, rise: 58, height: 30, halfWidth: 12 },
   wind: { calm: 2.3, warn: 0.7, blow: 1.9 },
 } as const;

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { CHARACTERS, HERO_DENSITY } from '../config/art.ts';
+import { HeroFigure } from '../rig/HeroFigure.ts';
 import { saves } from '../core/save.ts';
 import { restartOnResize, useUnits, view } from '../core/view.ts';
 import { LEVELS } from '../levels/catalog.ts';
@@ -35,10 +35,9 @@ export class MenuScene extends Phaser.Scene {
     logo.setScale(logoW / logo.width);
     if (!portrait) flourish(this, x, 102, 0.9).setDepth(31);
 
-    const size = portrait ? 2.7 : 3.3;
-    const hero = this.add.sprite(portrait ? w * 0.52 : w * 0.76, portrait ? h * 0.565 : h - 22, 'hero').setOrigin(...CHARACTERS.player.origin)
-      .setScale(size / HERO_DENSITY).setDepth(portrait ? 29 : 24).play('hero-idle');
-    this.add.ellipse(hero.x, hero.y + 2, 74, 9, 0x04081a, 0.45).setDepth(hero.depth - 1);
+    const hx = portrait ? w * 0.54 : w * 0.76, hy = portrait ? h * 0.565 : h - 22;
+    new HeroFigure(this, hx, hy, portrait ? 3 : 4, portrait ? 29 : 24);
+    this.add.ellipse(hx, hy + 2, 90, 9, 0x04081a, 0.45).setDepth(23);
 
     const focus = new Focus(this), started = Object.keys(save.levels).length > 0 || save.unlocked > 1, next = Math.min(save.unlocked, LEVELS.length) - 1;
     const go = (act: () => void) => () => { enterFullscreen(); fadeTo(this, act); };

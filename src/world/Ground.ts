@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { DEPTH, FX_DENSITY, SCENE_DENSITY } from '../config/art.ts';
+import { DEPTH, FX_DENSITY } from '../config/art.ts';
 import type { LevelInfo } from '../levels/catalog.ts';
 import { TILE, type Level } from '../logic/Level.ts';
 import { GROUND_CHUNK, groundKey, type GroundArt } from '../systems/assets.ts';
@@ -14,7 +14,7 @@ export class Ground {
   constructor(scene: Phaser.Scene, info: LevelInfo, level: Level) {
     const art: GroundArt = scene.cache.json.get(`map-${info.id}`);
     for (let i = 0; i < art.chunks; i++) {
-      this.pieces.push(scene.add.image(i * GROUND_CHUNK, 0, groundKey(info.id, i)).setOrigin(0).setScale(1 / SCENE_DENSITY).setDepth(DEPTH.ground));
+      this.pieces.push(scene.add.image(i * GROUND_CHUNK, 0, groundKey(info.id, i)).setOrigin(0).setScale(1 / art.density).setDepth(DEPTH.ground));
     }
     this.lights = art.lights.map(([x, y, tint, size], i) => ({
       phase: i * 1.7, base: size > 1.2 ? 0.5 : 0.6,

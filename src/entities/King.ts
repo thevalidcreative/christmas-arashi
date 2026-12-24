@@ -1,12 +1,13 @@
 import Phaser from 'phaser';
-import { CHARACTERS, DEPTH, FX_DENSITY } from '../config/art.ts';
+import { DEPTH, FX_DENSITY } from '../config/art.ts';
 import { KING } from '../config/enemies.ts';
 import { KingController, type KingEvent } from '../logic/KingController.ts';
+import { FiendMotion } from '../rig/fiend.ts';
+import { Rig } from '../rig/Rig.ts';
 import type { Cues } from '../systems/Cues.ts';
 import type { Foe } from './Foe.ts';
 import type { Player } from './Player.ts';
 
-const SCALE = 1 / CHARACTERS.king.density;
 const WAVE = { speed: 165, life: 1.5, halfWidth: 9, height: 20 };
 
 /** The Krampus King, with the shockwaves his hammer sends along the floor. */
@@ -14,13 +15,13 @@ export class King implements Foe {
   readonly controller = new KingController();
   readonly hull: Phaser.GameObjects.Zone;
   readonly body: Phaser.Physics.Arcade.Body;
-  private readonly sprite: Phaser.GameObjects.Sprite;
+  private readonly rig: Rig;
+  private readonly motion = new FiendMotion('king');
   private readonly waves: { sprite: Phaser.GameObjects.Sprite; life: number; vx: number }[];
   private readonly spawn: { x: number; y: number };
   private readonly arena: { left: number; right: number };
   private readonly cues: Cues;
   private readonly onEvent: (event: KingEvent) => void;
-  private anim = 'idle';
   private flash = 0;
 
   constructor(scene: Phaser.Scene, cues: Cues, x: number, feetY: number, arena: { left: number; right: number }, onEvent: (event: KingEvent) => void) {
@@ -31,8 +32,7 @@ export class King implements Foe {
     this.hull = scene.add.zone(x, this.spawn.y, KING.body.width, KING.body.height);
     scene.physics.add.existing(this.hull);
     this.body = this.hull.body as Phaser.Physics.Arcade.Body;
-    this.sprite = scene.add.sprite(x, feetY, 'king', 'idle0').setOrigin(...CHARACTERS.king.origin).setScale(SCALE).setDepth(DEPTH.enemy - 1);
-    this.sprite.play('king-idle');
+    this.rig = new Rig(scene, 'king', DEPTH.enemy - 1);
     this.waves = Array.from({ length: 6 }, () => ({
       life: 0, vx: 0, sprite: scene.add.sprite(0, feetY + 2, 'fx', 'wave0').setOrigin(0.5, 1).setScale(1 / FX_DENSITY).setDepth(DEPTH.shot).setVisible(false),
     }));
@@ -54,20 +54,13 @@ export class King implements Foe {
     this.stepWaves(dt, player);
   }
 
-  syncView() {
-    const { body, controller, sprite } = this;
-    sprite.setPosition(body.center.x, body.bottom + 1).setFlipX(controller.facing < 0);
-    const moving = Math.abs(body.velocity.x) > 5;
-    const names = {
-      sleep: 'idle', roar: 'roar', rain: 'roar', stalk: moving ? 'walk' : 'idle', windup: 'windup', slam: 'attack', stuck: 'stun',
-      tell: 'windup', charge: 'charge', stunned: 'stun', dead: 'death',
-    } as const;
-    const name = names[controller.state];
-    if (name !== this.anim) { this.anim = name; sprite.play(`king-${name}`); }
+  syncView(deltaMs: number) {
+    const { body, controller, rig, motion } = this, dt = Math.min(0.05, deltaMs / 1000);
+    rig.aim(motion.step(controller.state === 'sleep' ? 'patrol' : controller.state, body.velocity.x, controller.state !== 'sleep', dt), motion.rate, dt);
+    rig.place(body.center.x, body.bottom + 1, controller.facing, dt, { vx: body.velocity.x });
+    rig.shut(controller.isDead);
     // He glows while he can be hurt, so the opening is easy to read.
-    if (this.flash > 0) sprite.setTintFill(0xffffff);
-    else if (controller.isOpen) sprite.setTint(0xffd9a0);
-    else if (sprite.isTinted) sprite.clearTint();
+    rig.paint(this.flash > 0 ? 0xffffff : controller.isOpen ? 0xffd9a0 : null, this.flash > 0);
   }
 
   takeHit(damage: number) {

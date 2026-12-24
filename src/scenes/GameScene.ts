@@ -7,7 +7,8 @@ import { Enemy } from '../entities/Enemy.ts';
 import type { Foe } from '../entities/Foe.ts';
 import { Crumble, Raft } from '../entities/Movers.ts';
 import { Checkpoint, Crate, Exit, Gift } from '../entities/Pickups.ts';
-import { Player } from '../entities/Player.ts';
+import { Player, type Surroundings } from '../entities/Player.ts';
+import { Crusher, Saw } from '../entities/Machines.ts';
 import { Shots } from '../entities/Shots.ts';
 import { Bauble, Icicle, Vent } from '../entities/Traps.ts';
 import { Wisp } from '../entities/Wisp.ts';
@@ -23,6 +24,7 @@ import { UiEvent, usesTouch, vibrate } from '../ui/device.ts';
 import { Darkness, Wind } from '../world/Air.ts';
 import { BossFight } from '../world/BossFight.ts';
 import { Ground } from '../world/Ground.ts';
+import { Powers } from '../world/Powers.ts';
 import { Scenery } from '../world/Scenery.ts';
 import { Targets } from '../world/Targets.ts';
 import { Weather } from '../world/Weather.ts';
@@ -42,7 +44,8 @@ export class GameScene extends Phaser.Scene {
   shots!: Shots;
   finished = false;
   boss: BossFight | null = null;
-  private traps: (Icicle | Bauble)[] = [];
+  private traps: (Icicle | Bauble | Saw | Crusher)[] = [];
+  private powers!: Powers;
   private vents: { vent: Vent; x: number }[] = [];
   private movers: (Raft | Crumble)[] = [];
   private gifts: Gift[] = [];
@@ -57,7 +60,7 @@ export class GameScene extends Phaser.Scene {
   private ground!: Ground;
   private wind!: Wind;
   private darkness!: Darkness;
-  private readonly around = { grip: 1, wind: 0, carried: false };
+  private readonly around: Surroundings = { grip: 1, wind: 0, carried: false, prey: null };
   private clock = 0;
 
   constructor() { super('Game'); }
@@ -83,9 +86,9 @@ export class GameScene extends Phaser.Scene {
 
     const start = level.all('start')[0];
     this.respawnAt = { x: centreX(start), y: feetY(start) };
-    this.player = new Player(this, new PlayerInput(this), this.cues, this.respawnAt.x, this.respawnAt.y, (e) => this.onPlayerEvent(e));
+    this.player = new Player(this, level, new PlayerInput(this), this.cues, this.respawnAt.x, this.respawnAt.y, (e) => this.onPlayerEvent(e));
     this.player.body.setCollideWorldBounds(true);
-    this.targets = new Targets(this.player, (x, y, result) => { this.cues.play(result === 'hit' ? 'hit' : 'block', x, y); if (result === 'hit') vibrate(14); });
+    this.targets = new Targets(this.player, (x, y, result, silent) => { this.cues.play(silent ? 'silent' : result === 'hit' ? 'hit' : 'block', x, y, this.player.controller.facing); if (result === 'hit') vibrate(14); });
     this.shots = new Shots(this, level, this.cues);
     this.shots.targets = this.targets;
 
@@ -97,6 +100,8 @@ export class GameScene extends Phaser.Scene {
     this.traps = [
       ...level.all('icicle').map((s) => new Icicle(this, level, this.cues, centreX(s), s.y * TILE)),
       ...level.all('bauble').map((s) => new Bauble(this, level, centreX(s), s.y * TILE)),
+      ...level.saws.map((path) => new Saw(this, this.cues, path)),
+      ...level.all('crusher').map((s) => new Crusher(this, level, this.cues, centreX(s), s.y * TILE)),
     ];
     this.vents = level.all('vent').map((s) => ({ x: centreX(s), vent: new Vent(this, this.cues, centreX(s), feetY(s)) }));
 
@@ -109,6 +114,7 @@ export class GameScene extends Phaser.Scene {
     this.rig = new CameraRig(this.cameras.main, width, height);
     this.boss = info.boss ? new BossFight(this, level, this.cues, this.targets, this.player, this.rig, () => this.exit.reveal()) : null;
     if (this.boss) bodies.push(this.boss.king.hull);
+    this.powers = new Powers(this, this.player, level, this.cues, this.shots, () => (this.boss?.active ? [...this.foes, ...this.boss.foes] : this.foes));
     this.physics.add.collider(this.player.hull, this.ground.collision, undefined, Ground.oneWay);
     this.physics.add.collider(bodies, this.ground.collision, undefined, Ground.oneWay);
     this.rig.snap(this.player.hull.x, this.player.hull.y);
@@ -148,6 +154,7 @@ export class GameScene extends Phaser.Scene {
     this.wind.step(dt, body.center.x);
     around.wind = this.wind.force;
     around.grip = level.icy(body.center.x, body.bottom + 2) ? PLAYER_TUNING.iceGrip : 1;
+    around.prey = this.powers.find();
     player.step(dt, around);
     this.targets.step();
     if (this.finished) return; // Nothing can hurt the player once the gifts are safe.
@@ -197,13 +204,19 @@ export class GameScene extends Phaser.Scene {
     this.ground.update(delta, scrollX, scrollX + w);
     for (const gift of this.gifts) gift.update(this.clock, scrollX, scrollX + w);
     this.darkness.update(this.player.body.center.x, this.player.body.center.y);
-    this.registry.set('throwReady', this.player.controller.throwReady);
+    this.powers.draw(delta);
+    const { controller } = this.player;
+    this.registry.set('throwReady', controller.throwReady);
+    this.registry.set('dashReady', controller.dashReady);
+    this.registry.set('cloakReady', controller.cloakReady);
+    this.registry.set('stormReady', controller.stormReady);
+    this.registry.set('progress', this.player.body.center.x / (this.level.width * TILE));
   }
 
   private syncViews(_time: number, delta: number) {
     this.player.syncView(delta);
-    for (const foe of this.foes) foe.syncView();
-    this.boss?.syncView();
+    for (const foe of this.foes) foe.syncView(delta);
+    this.boss?.syncView(delta);
   }
 
   private listen() {
@@ -230,7 +243,11 @@ export class GameScene extends Phaser.Scene {
     else if (event.type === 'throw') {
       this.cues.play('star', center.x, center.y);
       this.shots.fire('star', center.x + facing * 8, center.y - 3, facing, 0);
-    } else if (event.type !== 'land' || event.impact > 120) this.cues.play(event.type, center.x, event.type === 'land' ? bottom : center.y, facing);
+      if (this.player.controller.skills.has('starFan')) for (const rise of [-1, 1]) this.shots.fire('star', center.x + facing * 8, center.y - 3, facing * 40, rise * 9);
+    } else if (event.type === 'speedKill') { this.powers.begin(); this.cues.play('dash', center.x, center.y, facing); }
+    else if (event.type === 'execute') this.powers.execute();
+    else if (event.type === 'storm') this.powers.storm();
+    else if (event.type !== 'land' || event.impact > 120) this.cues.play(event.type, center.x, event.type === 'land' ? bottom : center.y, facing);
     if (event.type === 'hurt' || event.type === 'died') { vibrate(event.type === 'died' ? 160 : 60); this.publish(); }
     if (event.type === 'died') {
       this.stats.deaths++;

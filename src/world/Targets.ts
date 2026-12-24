@@ -19,9 +19,9 @@ export class Targets {
   private readonly struck = new Set<Target>();
   private swing = -1;
   private readonly player: Player;
-  private readonly onHit: (x: number, y: number, result: HitResult) => void;
+  private readonly onHit: (x: number, y: number, result: HitResult, silent: boolean) => void;
 
-  constructor(player: Player, onHit: (x: number, y: number, result: HitResult) => void) {
+  constructor(player: Player, onHit: (x: number, y: number, result: HitResult, silent: boolean) => void) {
     this.player = player;
     this.onHit = onHit;
   }
@@ -33,7 +33,8 @@ export class Targets {
     for (const target of this.all) {
       if (!target.hittable || this.struck.has(target) || !overlaps(blade, target.box)) continue;
       this.struck.add(target);
-      this.strike(target, PLAYER_TUNING.attack.damage, controller.facing, (blade.top + blade.bottom) / 2);
+      const { damage } = PLAYER_TUNING.attack, silent = controller.cloakBroken || (target as { unaware?: boolean }).unaware === true;
+      this.strike(target, controller.cloakBroken ? 9 : damage * (controller.skills.has('keenEdge') ? 2 : 1), controller.facing, (blade.top + blade.bottom) / 2, silent);
     }
   }
 
@@ -43,10 +44,10 @@ export class Targets {
     return null;
   }
 
-  strike(target: Target, damage: number, direction: -1 | 1, y: number) {
+  strike(target: Target, damage: number, direction: -1 | 1, y: number, silent = false) {
     const { box } = target, x = (box.left + box.right) / 2;
     const at = Math.min(box.bottom - 4, Math.max(box.top + 4, y));
     const result = target.takeHit(damage, direction);
-    this.onHit(result === 'blocked' ? (direction > 0 ? box.left : box.right) : x, at, result);
+    this.onHit(result === 'blocked' ? (direction > 0 ? box.left : box.right) : x, at, result, silent && result === 'hit');
   }
 }
