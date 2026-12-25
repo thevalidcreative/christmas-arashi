@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { LEVEL_COUNT, saves } from '../core/save.ts';
+import { asset } from '../core/asset.ts';
 import { restartOnResize, useUnits, view } from '../core/view.ts';
 import { LEVELS, type LevelInfo } from '../levels/catalog.ts';
 import { audioOf } from '../systems/Audio.ts';
@@ -63,7 +64,7 @@ export class LevelsScene extends Phaser.Scene {
   constructor() { super('Levels'); }
 
   preload() {
-    for (const { id } of LEVELS) if (!this.textures.exists(cardKey(id))) this.load.image(cardKey(id), `assets/ui/cards/${id}.webp`);
+    for (const { id } of LEVELS) if (!this.textures.exists(cardKey(id))) this.load.image(cardKey(id), asset(`ui/cards/${id}.webp`));
   }
 
   create() {

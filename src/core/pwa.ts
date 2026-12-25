@@ -33,6 +33,7 @@ export function startPwa() {
   dialog.addEventListener('click', (e) => { if (e.target === dialog || (e.target as Element).closest('button')) dialog.close(); });
 
   if (import.meta.env.DEV) return;
+  void globalThis.caches?.delete('levels').catch(() => {}); // Files kept by versions whose names did not change with their contents.
   const bar = document.getElementById('update')!;
   const update = registerSW({
     onNeedRefresh() { bar.hidden = false; },

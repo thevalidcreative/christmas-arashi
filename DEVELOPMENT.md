@@ -44,3 +44,4 @@ The browser tests need Chrome. Set `CHROME` to its program if it is not found.
 - Skills and their prices: `src/config/skills.ts`.
 - How the player feels: `src/config/tuning.ts`. Enemies, traps and the boss: `src/config/enemies.ts`.
 - Sound and music: `python3 tools/generate_audio.py` (needs numpy and ffmpeg).
+- Files in `public/assets` get a fingerprint of their contents in their name when the game is built (`tools/build/hashedAssets.ts`), so an update never mixes new code with old pictures. In code, always load them through `asset()` from `src/core/asset.ts`.

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { CHARACTERS, EFFECTS, type CharacterKey } from '../config/art.ts';
+import { asset } from '../core/asset.ts';
 import type { LevelInfo } from '../levels/catalog.ts';
 import { TILE, type Level, type SpawnKind } from '../logic/Level.ts';
 import { SOUNDS, audioOf } from './Audio.ts';
@@ -17,7 +18,7 @@ export const cardKey = (id: string) => `card-${id}`;
 const once = (loader: Phaser.Loader.LoaderPlugin, key: string, add: () => void) => { if (!loader.scene.textures.exists(key)) add(); };
 
 export function loadAtlas(loader: Phaser.Loader.LoaderPlugin, key: string, path: string) {
-  once(loader, key, () => loader.atlas(key, `assets/${path}.webp`, `assets/${path}.json`));
+  once(loader, key, () => loader.atlas(key, asset(`${path}.webp`), asset(`${path}.json`)));
 }
 
 /** Needed everywhere; loaded once at the start. */
@@ -26,9 +27,9 @@ export function queueCommon(loader: Phaser.Loader.LoaderPlugin) {
   loadAtlas(loader, 'fx', 'fx/fx');
   loadAtlas(loader, 'cast', 'chars/cast');
   loadAtlas(loader, 'hero', 'ui/hero');
-  for (const name of ['logo', 'ledge', 'button', 'buttonHot', 'panel', 'card']) loader.image(name, `assets/ui/${name}.webp`);
-  for (const name of ['vignette', 'dark', 'fog']) loader.image(name, `assets/fx/${name}.webp`);
-  for (const name of SOUNDS) loader.audio(name, `assets/audio/${name}.mp3`);
+  for (const name of ['logo', 'ledge', 'button', 'buttonHot', 'panel', 'card']) loader.image(name, asset(`ui/${name}.webp`));
+  for (const name of ['vignette', 'dark', 'fog']) loader.image(name, asset(`fx/${name}.webp`));
+  for (const name of SOUNDS) loader.audio(name, asset(`audio/${name}.mp3`));
   queueScenery(loader, 'village');
   queueMusic(loader, 'music-menu');
 }
@@ -36,12 +37,12 @@ export function queueCommon(loader: Phaser.Loader.LoaderPlugin) {
 export function queueScenery(loader: Phaser.Loader.LoaderPlugin, scenery: string) {
   for (let i = 0; i < LAYERS; i++) {
     const key = sceneryKey(scenery, i);
-    once(loader, key, () => loader.image(key, `assets/scenery/${scenery}_${i}.webp`));
+    once(loader, key, () => loader.image(key, asset(`scenery/${scenery}_${i}.webp`)));
   }
 }
 
 export function queueMusic(loader: Phaser.Loader.LoaderPlugin, key: string) {
-  if (!loader.scene.cache.audio.exists(key)) loader.audio(key, `assets/audio/${key}.mp3`);
+  if (!loader.scene.cache.audio.exists(key)) loader.audio(key, asset(`audio/${key}.mp3`));
 }
 
 const WHO: Partial<Record<SpawnKind, CharacterKey>> = {
@@ -50,7 +51,7 @@ const WHO: Partial<Record<SpawnKind, CharacterKey>> = {
 
 /** Only what this level shows. */
 export function queueLevel(loader: Phaser.Loader.LoaderPlugin, info: LevelInfo, level: Level) {
-  once(loader, cardKey(info.id), () => loader.image(cardKey(info.id), `assets/ui/cards/${info.id}.webp`));
+  once(loader, cardKey(info.id), () => loader.image(cardKey(info.id), asset(`ui/cards/${info.id}.webp`)));
   queueScenery(loader, info.scenery);
   const kinds = new Set(level.spawns.flatMap((s) => WHO[s.kind] ?? []));
   if (info.boss) kinds.add('wisp');
@@ -59,8 +60,8 @@ export function queueLevel(loader: Phaser.Loader.LoaderPlugin, info: LevelInfo, 
   queueMusic(loader, `amb-${info.ambience}`);
   if (info.boss) queueMusic(loader, 'music-boss');
   const map = `map-${info.id}`, chunks = Math.ceil((level.width * TILE) / GROUND_CHUNK);
-  if (!loader.scene.cache.json.exists(map)) loader.json(map, `assets/levels/${info.id}/map.json`);
-  for (let i = 0; i < chunks; i++) { const key = groundKey(info.id, i); once(loader, key, () => loader.image(key, `assets/levels/${info.id}/${i}.webp`)); }
+  if (!loader.scene.cache.json.exists(map)) loader.json(map, asset(`levels/${info.id}/map.json`));
+  for (let i = 0; i < chunks; i++) { const key = groundKey(info.id, i); once(loader, key, () => loader.image(key, asset(`levels/${info.id}/${i}.webp`))); }
 }
 
 /** Free a level's large textures and decoded music when a different level or the menu takes over. */

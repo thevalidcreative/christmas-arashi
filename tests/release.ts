@@ -1,6 +1,6 @@
 /** Checks the finished build in `dist`: saving, damaged saves, offline play, updates and installing. Run `npm run build` first. */
 import assert from 'node:assert/strict';
-import { appendFileSync, cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { appendFileSync, cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join, normalize } from 'node:path';
@@ -13,7 +13,7 @@ const missing: string[] = [];
 const server = createServer((req, res) => {
   const path = normalize(decodeURIComponent(new URL(req.url!, URL_).pathname)), file = join(site, path === '/' ? 'index.html' : path);
   if (!existsSync(file)) { missing.push(path); res.writeHead(404).end(); return; }
-  res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-cache' }).end(readFileSync(file));
+  res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': path.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache' }).end(readFileSync(file));
 });
 const online = () => new Promise<void>((done) => server.listen(PORT, done));
 const offline = () => new Promise<void>((done) => { server.close(() => done()); server.closeAllConnections(); });
@@ -28,6 +28,11 @@ const playing = (page: Page, ms = 15000) => until(page, `document.body.classList
 const save = (page: Page) => page.eval(`return JSON.parse(localStorage.getItem('christmas-arashi-save'))`);
 const SAVE = { version: 1, unlocked: 3, levels: { '01-village': { stars: 2, gifts: 9, totalGifts: 12, seconds: 50, score: 2500 } }, settings: { music: 0.7, sfx: 0.9, quality: 'auto', vibration: true, buttonSize: 1 } };
 const store = (page: Page, text: string) => page.eval(`localStorage.setItem('christmas-arashi-save', ${JSON.stringify(text)}); return 1`);
+
+// Browsers keep these files for good, so a changed file must have a changed name. Otherwise an update draws new code with old pictures.
+const plain = readdirSync(join(site, 'assets'), { recursive: true, withFileTypes: true }).filter((e) => e.isFile() && !/[.-][\w-]{8,}\.\w+$/.test(e.name)).map((e) => e.name);
+assert.deepEqual(plain, [], 'every file in assets has a fingerprint in its name');
+console.log('ok  every asset has a fingerprint in its name');
 
 await online();
 try {
@@ -58,7 +63,7 @@ try {
     await store(page, JSON.stringify(SAVE));
     await load(page); await key(page, 'Enter'); // Continue: level 3.
     check('Continue opens the furthest level', await playing(page));
-    await until(page, `(await (await caches.open('levels')).keys()).some((r) => r.url.includes('03-river'))`);
+    await until(page, `(await (await caches.open('levels-2')).keys()).some((r) => r.url.includes('03-river'))`);
     await pause(1500);
 
     await offline();
